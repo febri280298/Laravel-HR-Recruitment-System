@@ -7,362 +7,337 @@
 <meta name="description" content="RecruitSys segera hadir — sistem rekrutmen digital Bonecom Tricom Group.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* ═══ SAMA PERSIS DENGAN LOGIN.BLADE.PHP & REGISTER ═══ */
 :root{
-    --navy:#1E3A5F;--navy-dark:#0F172A;
-    --blue:#2563EB;--blue-light:#3B82F6;
-    --orange:#F97316;--orange-light:#FB923C;--orange-pale:#FED7AA;
-    --cyan:#06B6D4;--cyan-light:#22D3EE;--cyan-pale:#CFFAFE;
-    --yellow:#FBBF24;--yellow-pale:#FEF3C7;
-    --pink:#EC4899;--pink-pale:#FCE7F3;
-    --mint:#10B981;--mint-pale:#D1FAE5;
-    --ink:#1E293B;--muted:#64748B;--soft:#F8FAFC;
+    --navy:#1E3A5F;--navy2:#2563EB;--orange:#F97316;--orange2:#FB923C;
+    --cyan:#0891B2;--light:#F0F7FF;
+    --ink:#1E3A5F;--muted:#5A7A9B;--line:#E5E7EB;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{height:100%;}
 body{
     font-family:'Inter',system-ui,sans-serif;color:var(--ink);
-    background:
-        radial-gradient(circle at 20% 10%, rgba(251,191,36,.22), transparent 40%),
-        radial-gradient(circle at 85% 15%, rgba(6,182,212,.18), transparent 45%),
-        radial-gradient(circle at 50% 90%, rgba(249,115,22,.18), transparent 50%),
-        radial-gradient(circle at 10% 80%, rgba(236,72,153,.13), transparent 40%),
-        linear-gradient(135deg, #FFF7ED 0%, #FEF3C7 25%, #ECFEFF 50%, #DBEAFE 75%, #FCE7F3 100%);
-    min-height:100vh;overflow-x:hidden;position:relative;
-    padding:24px;
+    background:linear-gradient(160deg,#F0F7FF 0%,#E8F4FD 40%,#FFF7F0 100%);
+    min-height:100vh;overflow-x:hidden;
 }
 
-/* ── Background floating shapes ── */
-.bg-shape{position:fixed;border-radius:50%;pointer-events:none;z-index:0;opacity:.55;}
-.bg-orb-1{width:520px;height:520px;background:radial-gradient(circle,#FBBF24,transparent 70%);top:-180px;right:-100px;filter:blur(20px);}
-.bg-orb-2{width:460px;height:460px;background:radial-gradient(circle,#06B6D4,transparent 70%);bottom:-150px;left:-100px;filter:blur(20px);}
-.bg-orb-3{width:380px;height:380px;background:radial-gradient(circle,#F97316,transparent 70%);top:45%;left:48%;transform:translate(-50%,-50%);filter:blur(20px);opacity:.3;}
-.bg-orb-4{width:280px;height:280px;background:radial-gradient(circle,#EC4899,transparent 70%);bottom:30%;right:10%;filter:blur(20px);opacity:.25;}
+/* ── BACKGROUND (sama dengan login) ── */
+.bg{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.bg-grid{
+    position:absolute;inset:0;
+    background-image:linear-gradient(rgba(8,145,178,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(8,145,178,.05) 1px,transparent 1px);
+    background-size:48px 48px;
+}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(80px);}
+.bg-orb-1{width:560px;height:560px;background:rgba(8,145,178,.10);top:-180px;right:-120px;}
+.bg-orb-2{width:480px;height:480px;background:rgba(249,115,22,.08);bottom:-150px;left:-100px;}
+.bg-orb-3{width:380px;height:380px;background:rgba(37,99,235,.05);top:45%;left:48%;transform:translate(-50%,-50%);}
+.bg-svg{position:absolute;inset:0;width:100%;height:100%;}
 
-/* ── Decorative shapes (geometric) ── */
-.deco{position:fixed;pointer-events:none;z-index:1;}
-.deco-circle{width:24px;height:24px;border-radius:50%;}
-.deco-1{top:12%;left:8%;background:linear-gradient(135deg,#F97316,#FBBF24);box-shadow:0 8px 20px rgba(249,115,22,.35);animation:bob 6s ease-in-out infinite;}
-.deco-2{top:22%;right:14%;background:linear-gradient(135deg,#06B6D4,#22D3EE);box-shadow:0 8px 20px rgba(6,182,212,.35);width:18px;height:18px;animation:bob 8s ease-in-out infinite reverse;}
-.deco-3{bottom:24%;left:12%;background:linear-gradient(135deg,#2563EB,#3B82F6);box-shadow:0 8px 20px rgba(37,99,235,.35);width:14px;height:14px;animation:bob 7s ease-in-out infinite;}
-.deco-4{top:48%;left:6%;background:linear-gradient(135deg,#EC4899,#F472B6);box-shadow:0 8px 20px rgba(236,72,153,.3);width:20px;height:20px;animation:bob 9s ease-in-out infinite;}
-.deco-5{bottom:18%;right:10%;background:linear-gradient(135deg,#10B981,#34D399);box-shadow:0 8px 20px rgba(16,185,129,.3);width:16px;height:16px;animation:bob 7.5s ease-in-out infinite reverse;}
-@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-20px);}}
-
-/* ── Floating sparkles ── */
-.sparkle{position:absolute;border-radius:50%;animation:float linear infinite;pointer-events:none;z-index:1;}
+.particle{position:absolute;border-radius:50%;animation:float linear infinite;}
 @keyframes float{
     0%{transform:translateY(110vh) rotate(0deg);opacity:0;}
-    10%{opacity:.8;}90%{opacity:.4;}
+    10%{opacity:1;}90%{opacity:.5;}
     100%{transform:translateY(-80px) rotate(360deg);opacity:0;}
 }
 
-/* ── Grid pattern subtle ── */
-.bg-grid{
-    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
-    background-image:linear-gradient(rgba(30,58,95,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,95,.04) 1px,transparent 1px);
-    background-size:48px 48px;
-}
-
-/* ── Page wrapper with padding top untuk logo ── */
-.page{
-    position:relative;z-index:10;
-    min-height:calc(100vh - 48px);
+/* ── PAGE LAYOUT ── */
+.shell{
+    position:relative;z-index:1;min-height:100vh;
     display:flex;flex-direction:column;align-items:center;
-    padding:80px 0 40px;
+    padding:80px 24px 40px;
 }
 
-/* ── Brand di top (logo) ── */
+/* ── BRAND (logo top — style sama dengan login) ── */
 .brand{
-    display:inline-flex;align-items:center;gap:14px;margin-bottom:48px;
-    padding:10px 22px 10px 10px;
-    background:#fff;
-    border:1.5px solid rgba(30,58,95,.08);
-    border-radius:60px;
-    box-shadow:0 10px 30px rgba(30,58,95,.08),0 2px 4px rgba(30,58,95,.04);
-    animation:slideDown .7s cubic-bezier(.16,1,.3,1) both;
+    display:inline-flex;align-items:center;gap:12px;
+    margin-bottom:48px;
+    animation:slideUp .7s cubic-bezier(.16,1,.3,1) both;
 }
-@keyframes slideDown{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
-.brand-mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#FFF7ED,#FEF3C7);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1.5px solid rgba(249,115,22,.15);}
+.brand-mark{
+    width:48px;height:48px;border-radius:12px;background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(30,58,95,.12);border:1px solid rgba(30,58,95,.06);
+    overflow:hidden;
+}
 .brand-mark img{width:34px;height:auto;object-fit:contain;}
-.brand-mark.fallback{background:linear-gradient(135deg,var(--orange),var(--orange-light));color:#fff;font-family:'Poppins';font-weight:900;font-size:18px;border-color:transparent;}
-.brand-txt{text-align:left;}
-.brand-name{font-family:'Poppins',sans-serif;font-weight:800;font-size:19px;color:var(--navy);letter-spacing:.3px;line-height:1;}
-.brand-name span{
-    background:linear-gradient(135deg,var(--orange),var(--cyan));
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+.brand-mark.fallback{
+    background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;
+    font-family:'Poppins';font-weight:900;font-size:18px;
 }
-.brand-sub{font-size:10.5px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:3px;}
+.brand-txt .nm{font-family:'Poppins',sans-serif;font-weight:800;font-size:24px;color:var(--navy);line-height:1;}
+.brand-txt .nm span{color:var(--cyan);}
+.brand-txt .sb{font-size:11px;color:var(--muted);letter-spacing:.6px;margin-top:3px;}
+@keyframes slideUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
 
-/* ── Main content card ── */
-.content{
-    max-width:960px;width:calc(100% - 16px);
-    background:rgba(255,255,255,.65);
-    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-    border:1.5px solid rgba(255,255,255,.8);
-    border-radius:32px;
-    padding:48px 40px;
-    box-shadow:
-        0 30px 80px rgba(30,58,95,.08),
-        0 8px 20px rgba(30,58,95,.04),
-        inset 0 1px 0 rgba(255,255,255,.9);
-    text-align:center;
-    animation:slideUp .9s cubic-bezier(.16,1,.3,1) .15s both;
-}
-@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
-
-/* ── Eyebrow chip ── */
+/* ── EYEBROW chip (sama dengan login) ── */
 .eyebrow{
-    display:inline-flex;align-items:center;gap:9px;
-    background:linear-gradient(135deg,#FED7AA,#FEF3C7);
-    border:1.5px solid rgba(249,115,22,.25);
-    color:#B45309;font-size:11.5px;font-weight:800;letter-spacing:1.6px;
-    padding:8px 18px;border-radius:30px;text-transform:uppercase;margin-bottom:28px;
-    box-shadow:0 4px 14px rgba(249,115,22,.18);
+    display:inline-flex;align-items:center;gap:8px;
+    background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.22);
+    color:var(--orange);font-size:11px;font-weight:800;letter-spacing:1.4px;
+    padding:7px 16px;border-radius:30px;text-transform:uppercase;
+    margin-bottom:24px;
+    animation:slideUp .8s cubic-bezier(.16,1,.3,1) .1s both;
 }
-.eyebrow-dot{width:8px;height:8px;border-radius:50%;background:#F97316;animation:pulse 2s infinite;box-shadow:0 0 12px #F97316;}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.85);}}
+.eyebrow-dot{width:7px;height:7px;border-radius:50%;background:var(--orange);animation:pulse 2s infinite;box-shadow:0 0 10px var(--orange);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
 
-/* ── Headline ── */
+/* ── HEADLINE (sama style dengan login) ── */
 .headline{
     font-family:'Poppins',sans-serif;font-weight:900;
-    font-size:clamp(40px,7vw,72px);line-height:1.02;letter-spacing:-2px;
-    color:var(--navy);margin-bottom:20px;
+    font-size:clamp(40px,7vw,72px);line-height:.98;letter-spacing:-2px;
+    color:var(--navy);margin-bottom:20px;text-align:center;
+    animation:slideUp .9s cubic-bezier(.16,1,.3,1) .15s both;
 }
 .headline .acc{
-    background:linear-gradient(135deg,#F97316 0%,#FBBF24 50%,#06B6D4 100%);
+    background:linear-gradient(135deg,var(--orange),var(--orange2));
     -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
     position:relative;display:inline-block;
 }
 .headline .acc::after{
-    content:'';position:absolute;left:0;bottom:-6px;height:6px;width:100%;
-    background:linear-gradient(90deg,#F97316,#FBBF24,#06B6D4);
-    border-radius:3px;opacity:.35;
+    content:'';position:absolute;left:0;bottom:-4px;height:5px;width:100%;
+    background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:3px;
+    transform-origin:left;transform:scaleX(0);animation:underline 1s cubic-bezier(.16,1,.3,1) .9s forwards;
 }
+@keyframes underline{to{transform:scaleX(1);}}
+
 .tagline{
-    font-size:clamp(15px,1.8vw,17.5px);color:var(--muted);
-    max-width:600px;margin:0 auto 44px;line-height:1.7;
+    font-size:clamp(15px,1.6vw,17px);color:var(--muted);
+    line-height:1.7;max-width:600px;text-align:center;
+    margin:0 auto 40px;
+    animation:slideUp 1s cubic-bezier(.16,1,.3,1) .25s both;
 }
 
-/* ── Release date display ── */
+/* ── RELEASE DATE pill ── */
 .release-info{
-    display:inline-flex;align-items:center;gap:12px;
-    background:#fff;
-    border:1.5px solid rgba(6,182,212,.25);
-    border-radius:14px;padding:13px 22px;color:var(--cyan);
-    font-size:13.5px;font-weight:600;margin-bottom:36px;
-    box-shadow:0 4px 16px rgba(6,182,212,.12);
+    display:inline-flex;align-items:center;gap:11px;
+    background:rgba(8,145,178,.08);border:1px solid rgba(8,145,178,.22);
+    color:var(--cyan);font-size:13.5px;font-weight:600;
+    padding:11px 20px;border-radius:30px;
+    margin-bottom:36px;
+    animation:slideUp 1s cubic-bezier(.16,1,.3,1) .3s both;
 }
-.release-info svg{flex-shrink:0;color:var(--cyan);}
+.release-info svg{flex-shrink:0;}
 .release-info strong{color:var(--navy);font-weight:800;}
 
-/* ── Countdown grid ── */
+/* ── COUNTDOWN grid (gaya KPI dari login dengan padding lega) ── */
 .countdown{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
-    max-width:700px;margin:0 auto 40px;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
+    width:100%;max-width:680px;margin:0 auto 40px;
+    animation:slideUp 1s cubic-bezier(.16,1,.3,1) .35s both;
 }
 .count-box{
-    background:#fff;
-    border:1.5px solid rgba(30,58,95,.08);
-    border-radius:20px;
-    padding:26px 12px 20px;
+    background:rgba(255,255,255,.78);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(30,58,95,.08);
+    border-radius:16px;
+    padding:24px 14px 18px;
     position:relative;overflow:hidden;
-    box-shadow:0 10px 28px rgba(30,58,95,.08),inset 0 1px 0 rgba(255,255,255,.9);
-    transition:transform .3s cubic-bezier(.16,1,.3,1);
+    transition:transform .3s,box-shadow .3s;
 }
-.count-box:hover{transform:translateY(-4px);}
-.count-box::before{
-    content:'';position:absolute;top:0;left:0;right:0;height:4px;
-}
-.count-box:nth-child(1)::before{background:linear-gradient(90deg,#F97316,#FB923C);}
-.count-box:nth-child(2)::before{background:linear-gradient(90deg,#FBBF24,#F59E0B);}
-.count-box:nth-child(3)::before{background:linear-gradient(90deg,#06B6D4,#22D3EE);}
-.count-box:nth-child(4)::before{background:linear-gradient(90deg,#EC4899,#F472B6);}
+.count-box:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(30,58,95,.1);}
+.count-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--navy),var(--cyan),var(--orange));}
 
 .count-num{
-    font-family:'Poppins',sans-serif;font-weight:900;
-    font-size:clamp(42px,6.5vw,68px);line-height:1;
-    font-variant-numeric:tabular-nums;letter-spacing:-2px;
+    font-family:'Poppins',sans-serif;font-weight:800;
+    font-size:clamp(36px,5.5vw,54px);line-height:1;color:var(--navy);
+    font-variant-numeric:tabular-nums;letter-spacing:-1px;
 }
-.count-box:nth-child(1) .count-num{background:linear-gradient(135deg,#F97316,#FB923C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.count-box:nth-child(2) .count-num{background:linear-gradient(135deg,#F59E0B,#FBBF24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.count-box:nth-child(3) .count-num{background:linear-gradient(135deg,#06B6D4,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.count-box:nth-child(4) .count-num{background:linear-gradient(135deg,#EC4899,#F472B6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-
+.count-num em{color:var(--orange);font-style:normal;}
 .count-lbl{
-    font-size:11px;font-weight:800;color:var(--muted);
-    text-transform:uppercase;letter-spacing:1.8px;margin-top:12px;
+    font-size:11px;font-weight:700;color:var(--muted);
+    text-transform:uppercase;letter-spacing:1.4px;margin-top:10px;
 }
 
-/* ── Features preview ── */
+/* ── FEATURES strip (sama dengan login feat-strip) ── */
 .features{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-    gap:16px;max-width:700px;margin:0 auto 36px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:14px;width:100%;max-width:680px;margin:0 auto 36px;
+    animation:slideUp 1s cubic-bezier(.16,1,.3,1) .45s both;
 }
 .feat{
-    background:#fff;
-    border:1.5px solid rgba(30,58,95,.06);
-    border-radius:16px;padding:20px 14px;
+    background:rgba(255,255,255,.78);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(30,58,95,.08);
+    border-radius:14px;padding:18px 14px;
     transition:transform .25s,box-shadow .25s;
-    box-shadow:0 4px 14px rgba(30,58,95,.04);
 }
-.feat:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(30,58,95,.08);}
+.feat:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(30,58,95,.08);}
 .feat-icon{
-    font-size:28px;margin-bottom:8px;
-    display:inline-flex;width:48px;height:48px;align-items:center;justify-content:center;
-    border-radius:14px;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:40px;height:40px;border-radius:11px;
+    background:rgba(8,145,178,.08);color:var(--cyan);
+    margin-bottom:10px;
 }
-.feat:nth-child(1) .feat-icon{background:linear-gradient(135deg,#FED7AA,#FEF3C7);}
-.feat:nth-child(2) .feat-icon{background:linear-gradient(135deg,#CFFAFE,#DBEAFE);}
-.feat:nth-child(3) .feat-icon{background:linear-gradient(135deg,#FCE7F3,#FED7AA);}
-.feat:nth-child(4) .feat-icon{background:linear-gradient(135deg,#D1FAE5,#CFFAFE);}
-.feat-title{font-size:13.5px;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.feat:nth-child(2) .feat-icon{background:rgba(249,115,22,.08);color:var(--orange);}
+.feat:nth-child(3) .feat-icon{background:rgba(37,99,235,.06);color:var(--navy2);}
+.feat:nth-child(4) .feat-icon{background:rgba(8,145,178,.08);color:var(--cyan);}
+.feat-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px;}
 .feat-sub{font-size:11.5px;color:var(--muted);line-height:1.5;}
 
-/* ── Footer ── */
+/* ── FOOTER (sama dengan hero-foot login) ── */
 .footer{
-    display:flex;align-items:center;justify-content:space-between;gap:14px;
-    padding-top:28px;border-top:1.5px solid rgba(30,58,95,.06);
-    flex-wrap:wrap;font-size:12px;color:var(--muted);
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;width:100%;max-width:680px;margin:0 auto;
+    color:var(--muted);font-size:12px;
+    padding-top:24px;border-top:1px solid rgba(30,58,95,.06);
+    flex-wrap:wrap;
+    animation:slideUp 1.1s cubic-bezier(.16,1,.3,1) .55s both;
 }
-.footer-right{display:inline-flex;align-items:center;gap:7px;}
-.footer-dot{width:7px;height:7px;border-radius:50%;background:#10B981;box-shadow:0 0 10px #10B981;animation:pulse 2s infinite;}
+.dot-line{display:inline-flex;gap:5px;align-items:center;}
+.dot-line span{width:6px;height:6px;border-radius:50%;background:var(--cyan);}
+.dot-line span:nth-child(1){opacity:.3;}
+.dot-line span:nth-child(2){opacity:.55;}
+.dot-line span:nth-child(3){opacity:.85;}
 
-/* ── Responsive ── */
-@media (max-width:640px){
-    body{padding:16px;}
-    .page{padding:40px 0 24px;}
-    .brand{padding:8px 18px 8px 8px;margin-bottom:32px;}
-    .brand-mark{width:40px;height:40px;}
-    .brand-name{font-size:17px;}
-    .content{padding:36px 22px;border-radius:24px;}
-    .countdown{grid-template-columns:repeat(2,1fr);gap:12px;}
-    .count-box{padding:20px 10px 16px;border-radius:16px;}
+/* ── RESPONSIVE ── */
+@media (max-width:768px){
+    .shell{padding:48px 20px 32px;}
+    .brand{margin-bottom:32px;}
+    .countdown{grid-template-columns:repeat(2,1fr);gap:10px;}
+    .count-box{padding:18px 10px 14px;}
     .features{grid-template-columns:repeat(2,1fr);}
     .footer{flex-direction:column;gap:10px;text-align:center;}
-    .release-info{padding:11px 16px;font-size:12.5px;}
+}
+@media (max-width:480px){
+    .shell{padding:32px 16px 24px;}
+    .headline{font-size:38px;letter-spacing:-1.5px;}
+    .tagline{font-size:14px;}
 }
 </style>
 </head>
 <body>
 
-<!-- Background -->
-<div class="bg-grid" aria-hidden="true"></div>
-<div class="bg-shape bg-orb-1" aria-hidden="true"></div>
-<div class="bg-shape bg-orb-2" aria-hidden="true"></div>
-<div class="bg-shape bg-orb-3" aria-hidden="true"></div>
-<div class="bg-shape bg-orb-4" aria-hidden="true"></div>
+<!-- Background decorations (sama dengan login) -->
+<div class="bg" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <svg class="bg-svg" viewBox="0 0 1920 1080" fill="none" preserveAspectRatio="xMidYMid slice">
+        <line x1="0" y1="500" x2="1920" y2="700" stroke="rgba(8,145,178,.04)" stroke-width="80"/>
+        <circle cx="1620" cy="180" r="320" stroke="rgba(8,145,178,.05)" stroke-width="1" fill="none"/>
+        <circle cx="1620" cy="180" r="220" stroke="rgba(8,145,178,.07)" stroke-width="1" fill="none"/>
+        <rect x="120" y="640" width="38" height="38" rx="6" stroke="rgba(249,115,22,.15)" stroke-width="1.5" transform="rotate(20 139 659)"/>
+        <polygon points="0,0 220,0 0,220" fill="rgba(249,115,22,.04)"/>
+        <polygon points="1920,1080 1700,1080 1920,860" fill="rgba(8,145,178,.05)"/>
+        <line x1="1700" y1="900" x2="1750" y2="900" stroke="rgba(8,145,178,.18)" stroke-width="2"/>
+        <line x1="1725" y1="875" x2="1725" y2="925" stroke="rgba(8,145,178,.18)" stroke-width="2"/>
+        <circle cx="80" cy="380" r="3.5" fill="rgba(8,145,178,.18)"/>
+        <circle cx="110" cy="380" r="3.5" fill="rgba(8,145,178,.15)"/>
+        <circle cx="140" cy="380" r="3.5" fill="rgba(8,145,178,.12)"/>
+        <circle cx="80" cy="410" r="3.5" fill="rgba(249,115,22,.14)"/>
+        <circle cx="110" cy="410" r="3.5" fill="rgba(249,115,22,.1)"/>
+    </svg>
+    <div class="particle" style="width:4px;height:4px;background:rgba(249,115,22,.35);left:14%;animation-duration:11s;animation-delay:0s;"></div>
+    <div class="particle" style="width:3px;height:3px;background:rgba(8,145,178,.4);left:36%;animation-duration:14s;animation-delay:3s;"></div>
+    <div class="particle" style="width:5px;height:5px;background:rgba(249,115,22,.28);left:58%;animation-duration:13s;animation-delay:1.5s;"></div>
+    <div class="particle" style="width:3px;height:3px;background:rgba(8,145,178,.45);left:78%;animation-duration:15s;animation-delay:5s;"></div>
+    <div class="particle" style="width:2px;height:2px;background:rgba(37,99,235,.4);left:90%;animation-duration:12s;animation-delay:2s;"></div>
+</div>
 
-<!-- Decorative floating circles -->
-<div class="deco deco-circle deco-1" aria-hidden="true"></div>
-<div class="deco deco-circle deco-2" aria-hidden="true"></div>
-<div class="deco deco-circle deco-3" aria-hidden="true"></div>
-<div class="deco deco-circle deco-4" aria-hidden="true"></div>
-<div class="deco deco-circle deco-5" aria-hidden="true"></div>
+<div class="shell">
 
-<!-- Sparkles -->
-<div class="sparkle" style="width:4px;height:4px;background:rgba(249,115,22,.7);left:14%;animation-duration:14s;animation-delay:0s;"></div>
-<div class="sparkle" style="width:3px;height:3px;background:rgba(6,182,212,.65);left:36%;animation-duration:16s;animation-delay:3s;"></div>
-<div class="sparkle" style="width:5px;height:5px;background:rgba(251,191,36,.6);left:58%;animation-duration:13s;animation-delay:1.5s;"></div>
-<div class="sparkle" style="width:3px;height:3px;background:rgba(236,72,153,.7);left:78%;animation-duration:15s;animation-delay:5s;"></div>
-<div class="sparkle" style="width:2px;height:2px;background:rgba(37,99,235,.65);left:90%;animation-duration:12s;animation-delay:2s;"></div>
-
-<div class="page">
-
-    <!-- Brand (logo top) with padding -->
+    <!-- Brand di top -->
     <div class="brand">
         <div class="brand-mark">
             <img src="{{ asset('img/logo-btc-draft.png') }}" alt="Bonecom Tricom" onerror="this.parentElement.classList.add('fallback');this.outerHTML='RS'">
         </div>
         <div class="brand-txt">
-            <div class="brand-name">Recruit<span>Sys</span></div>
-            <div class="brand-sub">Bonecom Tricom Group</div>
+            <div class="nm">Recruit<span>Sys</span></div>
+            <div class="sb">Industrial Recruitment Platform</div>
         </div>
     </div>
 
-    <div class="content">
+    <!-- Eyebrow chip -->
+    <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        Segera Hadir
+    </div>
 
-        <!-- Eyebrow -->
-        <div class="eyebrow">
-            <span class="eyebrow-dot"></span>
-            Segera Hadir
+    <!-- Headline -->
+    <h1 class="headline">
+        Sistem Rekrutmen<br>
+        <span class="acc">Digital Modern</span>
+    </h1>
+
+    <p class="tagline">
+        Platform rekrutmen digital dengan OCR KTP otomatis, pipeline screening terintegrasi,
+        dan keputusan berbasis data — dirancang untuk kebutuhan industri Indonesia.
+    </p>
+
+    <!-- Release date info -->
+    <div class="release-info">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M2 6h12M5 2v2M11 2v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>Rilis: <strong id="releaseDateLabel">—</strong></span>
+    </div>
+
+    <!-- Countdown -->
+    <div class="countdown">
+        <div class="count-box">
+            <div class="count-num"><span id="cnt-d">00</span><em>+</em></div>
+            <div class="count-lbl">Hari</div>
         </div>
-
-        <!-- Headline -->
-        <h1 class="headline">
-            Sistem Rekrutmen<br>
-            <span class="acc">Digital Modern</span>
-        </h1>
-
-        <p class="tagline">
-            Platform rekrutmen terintegrasi untuk Bonecom Tricom Group dengan OCR otomatis,
-            pipeline screening cerdas, dan keputusan berbasis data — dirancang untuk industri Indonesia.
-        </p>
-
-        <!-- Release date info -->
-        <div class="release-info">
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
-                <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M2 6h12M5 2v2M11 2v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-            <span>Rilis: <strong id="releaseDateLabel">—</strong></span>
+        <div class="count-box">
+            <div class="count-num"><span id="cnt-h">00</span><em>+</em></div>
+            <div class="count-lbl">Jam</div>
         </div>
-
-        <!-- Countdown -->
-        <div class="countdown">
-            <div class="count-box">
-                <div class="count-num" id="cnt-d">00</div>
-                <div class="count-lbl">Hari</div>
-            </div>
-            <div class="count-box">
-                <div class="count-num" id="cnt-h">00</div>
-                <div class="count-lbl">Jam</div>
-            </div>
-            <div class="count-box">
-                <div class="count-num" id="cnt-m">00</div>
-                <div class="count-lbl">Menit</div>
-            </div>
-            <div class="count-box">
-                <div class="count-num" id="cnt-s">00</div>
-                <div class="count-lbl">Detik</div>
-            </div>
+        <div class="count-box">
+            <div class="count-num"><span id="cnt-m">00</span><em>+</em></div>
+            <div class="count-lbl">Menit</div>
         </div>
-
-        <!-- Features preview -->
-        <div class="features">
-            <div class="feat">
-                <div class="feat-icon">📄</div>
-                <div class="feat-title">OCR KTP & Ijazah</div>
-                <div class="feat-sub">Ekstrak data otomatis dari dokumen</div>
-            </div>
-            <div class="feat">
-                <div class="feat-icon">🔄</div>
-                <div class="feat-title">Pipeline Cerdas</div>
-                <div class="feat-sub">Tracking realtime per kandidat</div>
-            </div>
-            <div class="feat">
-                <div class="feat-icon">📊</div>
-                <div class="feat-title">Data-Driven</div>
-                <div class="feat-sub">Score ranking & analytics</div>
-            </div>
-            <div class="feat">
-                <div class="feat-icon">⚡</div>
-                <div class="feat-title">Notifikasi Otomatis</div>
-                <div class="feat-sub">Email & WhatsApp kandidat</div>
-            </div>
+        <div class="count-box">
+            <div class="count-num"><span id="cnt-s">00</span><em>+</em></div>
+            <div class="count-lbl">Detik</div>
         </div>
+    </div>
 
-        <!-- Footer -->
-        <div class="footer">
-            <span>© {{ date('Y') }} Bonecom Tricom Group · All rights reserved</span>
-            <span class="footer-right">
-                <span class="footer-dot"></span>
-                <span>Sistem dalam tahap finalisasi</span>
+    <!-- Features (mirror login features dengan SVG icon) -->
+    <div class="features">
+        <div class="feat">
+            <span class="feat-icon">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L2.5 4v5C2.5 12 5 14 8 14.5c3-.5 5.5-2.5 5.5-5.5V4L8 1.5z" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8.5l2 2L11 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
+            <div class="feat-title">Data Terenkripsi</div>
+            <div class="feat-sub">Keamanan data kandidat tier-1</div>
         </div>
-
+        <div class="feat">
+            <span class="feat-icon">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l1.8 4 4.2.5-3 3 .8 4.5L8 11.5 4.2 13.5 5 9 2 6l4.2-.5L8 1.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </span>
+            <div class="feat-title">OCR Otomatis</div>
+            <div class="feat-sub">Ekstrak data KTP & ijazah</div>
+        </div>
+        <div class="feat">
+            <span class="feat-icon">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4l2.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </span>
+            <div class="feat-title">Real-time Pipeline</div>
+            <div class="feat-sub">Tracking kandidat tiap stage</div>
+        </div>
+        <div class="feat">
+            <span class="feat-icon">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M2 14V9c0-1 1-2 2-2h8c1 0 2 1 2 2v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 11v3M8 8v6M11 12v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </span>
+            <div class="feat-title">Data-Driven Decision</div>
+            <div class="feat-sub">Score ranking & analytics</div>
+        </div>
     </div>
+
+    <!-- Footer (style sama hero-foot login) -->
+    <div class="footer">
+        <span>© {{ date('Y') }} Bonecom Tricom Group</span>
+        <span class="dot-line">
+            <span></span><span></span><span></span>
+        </span>
+        <span>Sistem dalam tahap finalisasi</span>
+    </div>
+
 </div>
 
 <script>
