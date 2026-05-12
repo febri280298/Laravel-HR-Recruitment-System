@@ -34,6 +34,26 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
+// COMING SOON (countdown page sebelum release date)
+// ============================================================
+Route::get('/coming-soon', function () {
+    $raw = config('app.release_date') ?: \App\Models\SystemSetting::get('release_date');
+    if (!$raw) {
+        return redirect('/');
+    }
+    try {
+        $releaseAt = \Carbon\Carbon::parse($raw, config('app.timezone', 'Asia/Jakarta'));
+    } catch (\Throwable $e) {
+        return redirect('/');
+    }
+    // Kalau sudah lewat release, balikkan ke homepage
+    if (now()->gte($releaseAt)) {
+        return redirect('/');
+    }
+    return view('coming-soon', compact('releaseAt'));
+})->name('coming-soon');
+
+// ============================================================
 // INSTALLER ROUTES
 // ============================================================
 Route::get('/install', [InstallerController::class, 'index'])->name('install');

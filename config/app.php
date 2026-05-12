@@ -17,6 +17,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Release Date (Soft-launch / Coming Soon Mode)
+    |--------------------------------------------------------------------------
+    |
+    | Tanggal & jam rilis publik sistem (timezone Asia/Jakarta).
+    | Sebelum tanggal ini, public visitor di-redirect ke /coming-soon.
+    | Admin & HRD tetap bisa login + akses dashboard.
+    | Format: 'Y-m-d H:i:s' atau 'Y-m-d H:i'.
+    | Kosongkan untuk disable coming-soon mode (sistem fully terbuka).
+    |
+    */
+
+    'release_date' => env('RELEASE_DATE', null),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
