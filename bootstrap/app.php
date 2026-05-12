@@ -11,14 +11,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // CheckReleaseDate: block public access sebelum release date (admin/HRD bypass).
-        // Pasang PALING DEPAN agar redirect ke /coming-soon terjadi sebelum middleware lain.
-        $middleware->web(prepend: [
-            \App\Http\Middleware\CheckReleaseDate::class,
-        ]);
-        // Pasang security headers di semua route web (bukan API) — di-append agar
-        // berjalan paling akhir, sehingga header pasti ke-set bahkan untuk error response.
+        // Pasang middleware di akhir stack:
+        // - CheckReleaseDate: harus jalan SETELAH StartSession agar bisa cek auth()
+        //   (kalau prepend, session belum loaded → admin/HRD selalu dianggap guest)
+        // - SecurityHeaders: paling akhir supaya header pasti ke-set ke response
         $middleware->web(append: [
+            \App\Http\Middleware\CheckReleaseDate::class,
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
     })
