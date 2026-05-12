@@ -1,0 +1,8 @@
+<?php
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+class ApplicationStatusLog extends Model {
+    protected $fillable = ['application_id','from_status','to_status','notes','changed_by'];
+    public function application() { return $this->belongsTo(Application::class); }
+    public function changedBy() { return $this->belongsTo(User::class,'changed_by'); }
+}

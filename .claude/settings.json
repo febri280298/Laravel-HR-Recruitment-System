@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/xampp/mysql/bin/**)",
+      "Bash(tasklist)",
+      "Bash(curl -sSL -o css/grapes.min.css \"https://unpkg.com/grapesjs@0.21.7/dist/css/grapes.min.css\")",
+      "Bash(curl -sSL -o js/grapes.min.js \"https://unpkg.com/grapesjs@0.21.7/dist/grapes.min.js\")",
+      "Bash(curl -sSL -o js/grapesjs-preset-webpage.min.js \"https://unpkg.com/grapesjs-preset-webpage@1.0.3/dist/index.js\")",
+      "Read(//c/xampp/mysql/data/recruitsys/**)",
+      "Bash(grep -n 'isHrd\\\\|$isHrd' c:/xampp/htdocs/recruitsys/resources/views/layouts/app.blade.php)"
+    ],
+    "additionalDirectories": [
+      "c:\\xampp\\mysql\\data\\recruitsys"
+    ]
+  }
+}
