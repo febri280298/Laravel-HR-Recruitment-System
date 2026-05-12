@@ -20,7 +20,7 @@ html,body{height:100%;}
 body{
     font-family:'Inter',system-ui,sans-serif;color:var(--ink);
     background:linear-gradient(160deg,#F0F7FF 0%,#E8F4FD 40%,#FFF7F0 100%);
-    min-height:100vh;overflow-x:hidden;
+    height:100vh;overflow:hidden;
 }
 
 /* ── BACKGROUND (sama dengan login) ── */
@@ -43,42 +43,44 @@ body{
     100%{transform:translateY(-80px) rotate(360deg);opacity:0;}
 }
 
-/* ── PAGE LAYOUT ── */
+/* ── PAGE LAYOUT — fit viewport tanpa scroll ── */
 .shell{
-    position:relative;z-index:1;min-height:100vh;
-    display:flex;flex-direction:column;align-items:center;
-    padding:80px 24px 40px;
+    position:relative;z-index:1;height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:36px 24px 24px;
 }
 
 /* ── BRAND (logo top — style sama dengan login) ── */
 .brand{
     display:inline-flex;align-items:center;gap:12px;
-    margin-bottom:48px;
     animation:slideUp .7s cubic-bezier(.16,1,.3,1) both;
 }
 .brand-mark{
-    width:48px;height:48px;border-radius:12px;background:#fff;
+    width:44px;height:44px;border-radius:12px;background:#fff;
     display:flex;align-items:center;justify-content:center;
     box-shadow:0 4px 14px rgba(30,58,95,.12);border:1px solid rgba(30,58,95,.06);
     overflow:hidden;
 }
-.brand-mark img{width:34px;height:auto;object-fit:contain;}
+.brand-mark img{width:32px;height:auto;object-fit:contain;}
 .brand-mark.fallback{
     background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;
     font-family:'Poppins';font-weight:900;font-size:18px;
 }
-.brand-txt .nm{font-family:'Poppins',sans-serif;font-weight:800;font-size:24px;color:var(--navy);line-height:1;}
+.brand-txt .nm{font-family:'Poppins',sans-serif;font-weight:800;font-size:22px;color:var(--navy);line-height:1;}
 .brand-txt .nm span{color:var(--cyan);}
 .brand-txt .sb{font-size:11px;color:var(--muted);letter-spacing:.6px;margin-top:3px;}
 @keyframes slideUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── MAIN content (centered di viewport) ── */
+.main{display:flex;flex-direction:column;align-items:center;width:100%;max-width:760px;}
 
 /* ── EYEBROW chip (sama dengan login) ── */
 .eyebrow{
     display:inline-flex;align-items:center;gap:8px;
     background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.22);
-    color:var(--orange);font-size:11px;font-weight:800;letter-spacing:1.4px;
-    padding:7px 16px;border-radius:30px;text-transform:uppercase;
-    margin-bottom:24px;
+    color:var(--orange);font-size:10.5px;font-weight:800;letter-spacing:1.3px;
+    padding:6px 14px;border-radius:30px;text-transform:uppercase;
+    margin-bottom:14px;
     animation:slideUp .8s cubic-bezier(.16,1,.3,1) .1s both;
 }
 .eyebrow-dot{width:7px;height:7px;border-radius:50%;background:var(--orange);animation:pulse 2s infinite;box-shadow:0 0 10px var(--orange);}
@@ -87,8 +89,8 @@ body{
 /* ── HEADLINE (sama style dengan login) ── */
 .headline{
     font-family:'Poppins',sans-serif;font-weight:900;
-    font-size:clamp(40px,7vw,72px);line-height:.98;letter-spacing:-2px;
-    color:var(--navy);margin-bottom:20px;text-align:center;
+    font-size:clamp(34px,5.5vw,58px);line-height:1;letter-spacing:-1.8px;
+    color:var(--navy);margin-bottom:14px;text-align:center;
     animation:slideUp .9s cubic-bezier(.16,1,.3,1) .15s both;
 }
 .headline .acc{
@@ -104,36 +106,36 @@ body{
 @keyframes underline{to{transform:scaleX(1);}}
 
 .tagline{
-    font-size:clamp(15px,1.6vw,17px);color:var(--muted);
-    line-height:1.7;max-width:600px;text-align:center;
-    margin:0 auto 40px;
+    font-size:clamp(13px,1.4vw,15px);color:var(--muted);
+    line-height:1.6;max-width:560px;text-align:center;
+    margin:0 auto 20px;
     animation:slideUp 1s cubic-bezier(.16,1,.3,1) .25s both;
 }
 
 /* ── RELEASE DATE pill ── */
 .release-info{
-    display:inline-flex;align-items:center;gap:11px;
+    display:inline-flex;align-items:center;gap:10px;
     background:rgba(8,145,178,.08);border:1px solid rgba(8,145,178,.22);
-    color:var(--cyan);font-size:13.5px;font-weight:600;
-    padding:11px 20px;border-radius:30px;
-    margin-bottom:36px;
+    color:var(--cyan);font-size:12.5px;font-weight:600;
+    padding:9px 18px;border-radius:30px;
+    margin-bottom:22px;
     animation:slideUp 1s cubic-bezier(.16,1,.3,1) .3s both;
 }
 .release-info svg{flex-shrink:0;}
 .release-info strong{color:var(--navy);font-weight:800;}
 
-/* ── COUNTDOWN grid (gaya KPI dari login dengan padding lega) ── */
+/* ── COUNTDOWN grid — compact ── */
 .countdown{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
-    width:100%;max-width:680px;margin:0 auto 40px;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+    width:100%;max-width:560px;margin:0 auto 22px;
     animation:slideUp 1s cubic-bezier(.16,1,.3,1) .35s both;
 }
 .count-box{
     background:rgba(255,255,255,.78);
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     border:1px solid rgba(30,58,95,.08);
-    border-radius:16px;
-    padding:24px 14px 18px;
+    border-radius:14px;
+    padding:18px 10px 14px;
     position:relative;overflow:hidden;
     transition:transform .3s,box-shadow .3s;
 }
@@ -142,47 +144,43 @@ body{
 
 .count-num{
     font-family:'Poppins',sans-serif;font-weight:800;
-    font-size:clamp(36px,5.5vw,54px);line-height:1;color:var(--navy);
+    font-size:clamp(28px,4vw,40px);line-height:1;color:var(--navy);
     font-variant-numeric:tabular-nums;letter-spacing:-1px;
 }
-.count-num em{color:var(--orange);font-style:normal;}
+.count-num em{color:var(--orange);font-style:normal;font-size:.7em;}
 .count-lbl{
-    font-size:11px;font-weight:700;color:var(--muted);
-    text-transform:uppercase;letter-spacing:1.4px;margin-top:10px;
+    font-size:10.5px;font-weight:700;color:var(--muted);
+    text-transform:uppercase;letter-spacing:1.3px;margin-top:8px;
 }
 
-/* ── FEATURES strip (sama dengan login feat-strip) ── */
+/* ── FEATURES strip — INLINE compact ── */
 .features{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-    gap:14px;width:100%;max-width:680px;margin:0 auto 36px;
+    display:flex;align-items:center;justify-content:center;gap:18px;
+    width:100%;max-width:720px;margin:0 auto 18px;
+    flex-wrap:wrap;
     animation:slideUp 1s cubic-bezier(.16,1,.3,1) .45s both;
 }
 .feat{
-    background:rgba(255,255,255,.78);
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    border:1px solid rgba(30,58,95,.08);
-    border-radius:14px;padding:18px 14px;
-    transition:transform .25s,box-shadow .25s;
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;color:var(--muted);font-weight:500;
+    white-space:nowrap;
 }
-.feat:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(30,58,95,.08);}
 .feat-icon{
     display:inline-flex;align-items:center;justify-content:center;
-    width:40px;height:40px;border-radius:11px;
+    width:30px;height:30px;border-radius:9px;
     background:rgba(8,145,178,.08);color:var(--cyan);
-    margin-bottom:10px;
+    flex-shrink:0;
 }
 .feat:nth-child(2) .feat-icon{background:rgba(249,115,22,.08);color:var(--orange);}
 .feat:nth-child(3) .feat-icon{background:rgba(37,99,235,.06);color:var(--navy2);}
 .feat:nth-child(4) .feat-icon{background:rgba(8,145,178,.08);color:var(--cyan);}
-.feat-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px;}
-.feat-sub{font-size:11.5px;color:var(--muted);line-height:1.5;}
 
-/* ── FOOTER (sama dengan hero-foot login) ── */
+/* ── FOOTER ── */
 .footer{
     display:flex;align-items:center;justify-content:space-between;
-    gap:14px;width:100%;max-width:680px;margin:0 auto;
-    color:var(--muted);font-size:12px;
-    padding-top:24px;border-top:1px solid rgba(30,58,95,.06);
+    gap:14px;width:100%;max-width:720px;
+    color:var(--muted);font-size:11.5px;
+    padding-top:14px;border-top:1px solid rgba(30,58,95,.06);
     flex-wrap:wrap;
     animation:slideUp 1.1s cubic-bezier(.16,1,.3,1) .55s both;
 }
@@ -194,17 +192,21 @@ body{
 
 /* ── RESPONSIVE ── */
 @media (max-width:768px){
-    .shell{padding:48px 20px 32px;}
-    .brand{margin-bottom:32px;}
+    body{height:auto;min-height:100vh;overflow-y:auto;}
+    .shell{height:auto;min-height:100vh;padding:30px 20px 24px;}
     .countdown{grid-template-columns:repeat(2,1fr);gap:10px;}
-    .count-box{padding:18px 10px 14px;}
-    .features{grid-template-columns:repeat(2,1fr);}
-    .footer{flex-direction:column;gap:10px;text-align:center;}
+    .features{gap:14px;}
+    .feat{font-size:11px;}
+    .footer{flex-direction:column;gap:8px;text-align:center;}
 }
 @media (max-width:480px){
-    .shell{padding:32px 16px 24px;}
-    .headline{font-size:38px;letter-spacing:-1.5px;}
-    .tagline{font-size:14px;}
+    .shell{padding:24px 16px 20px;}
+    .headline{font-size:30px;letter-spacing:-1.3px;}
+    .tagline{font-size:12.5px;}
+}
+@media (max-height:680px){
+    body{height:auto;min-height:100vh;overflow-y:auto;}
+    .shell{height:auto;min-height:100vh;padding:24px 24px 20px;}
 }
 </style>
 </head>
@@ -251,85 +253,83 @@ body{
         </div>
     </div>
 
-    <!-- Eyebrow chip -->
-    <div class="eyebrow">
-        <span class="eyebrow-dot"></span>
-        Segera Hadir
+    <!-- MAIN: centered content -->
+    <div class="main">
+        <!-- Eyebrow chip -->
+        <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Segera Hadir
+        </div>
+
+        <!-- Headline -->
+        <h1 class="headline">
+            Sistem Rekrutmen <span class="acc">Digital Modern</span>
+        </h1>
+
+        <p class="tagline">
+            Platform rekrutmen digital dengan OCR KTP otomatis, pipeline screening terintegrasi,
+            dan keputusan berbasis data.
+        </p>
+
+        <!-- Release date info -->
+        <div class="release-info">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M2 6h12M5 2v2M11 2v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>Rilis: <strong id="releaseDateLabel">—</strong></span>
+        </div>
+
+        <!-- Countdown -->
+        <div class="countdown">
+            <div class="count-box">
+                <div class="count-num"><span id="cnt-d">00</span></div>
+                <div class="count-lbl">Hari</div>
+            </div>
+            <div class="count-box">
+                <div class="count-num"><span id="cnt-h">00</span></div>
+                <div class="count-lbl">Jam</div>
+            </div>
+            <div class="count-box">
+                <div class="count-num"><span id="cnt-m">00</span></div>
+                <div class="count-lbl">Menit</div>
+            </div>
+            <div class="count-box">
+                <div class="count-num"><span id="cnt-s">00</span></div>
+                <div class="count-lbl">Detik</div>
+            </div>
+        </div>
+
+        <!-- Features inline strip -->
+        <div class="features">
+            <span class="feat">
+                <span class="feat-icon">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L2.5 4v5C2.5 12 5 14 8 14.5c3-.5 5.5-2.5 5.5-5.5V4L8 1.5z" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8.5l2 2L11 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                Data Terenkripsi
+            </span>
+            <span class="feat">
+                <span class="feat-icon">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l1.8 4 4.2.5-3 3 .8 4.5L8 11.5 4.2 13.5 5 9 2 6l4.2-.5L8 1.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                </span>
+                OCR Otomatis
+            </span>
+            <span class="feat">
+                <span class="feat-icon">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4l2.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+                Real-time Pipeline
+            </span>
+            <span class="feat">
+                <span class="feat-icon">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 14V9c0-1 1-2 2-2h8c1 0 2 1 2 2v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 11v3M8 8v6M11 12v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+                Data-Driven
+            </span>
+        </div>
     </div>
 
-    <!-- Headline -->
-    <h1 class="headline">
-        Sistem Rekrutmen<br>
-        <span class="acc">Digital Modern</span>
-    </h1>
-
-    <p class="tagline">
-        Platform rekrutmen digital dengan OCR KTP otomatis, pipeline screening terintegrasi,
-        dan keputusan berbasis data — dirancang untuk kebutuhan industri Indonesia.
-    </p>
-
-    <!-- Release date info -->
-    <div class="release-info">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M2 6h12M5 2v2M11 2v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        <span>Rilis: <strong id="releaseDateLabel">—</strong></span>
-    </div>
-
-    <!-- Countdown -->
-    <div class="countdown">
-        <div class="count-box">
-            <div class="count-num"><span id="cnt-d">00</span><em>+</em></div>
-            <div class="count-lbl">Hari</div>
-        </div>
-        <div class="count-box">
-            <div class="count-num"><span id="cnt-h">00</span><em>+</em></div>
-            <div class="count-lbl">Jam</div>
-        </div>
-        <div class="count-box">
-            <div class="count-num"><span id="cnt-m">00</span><em>+</em></div>
-            <div class="count-lbl">Menit</div>
-        </div>
-        <div class="count-box">
-            <div class="count-num"><span id="cnt-s">00</span><em>+</em></div>
-            <div class="count-lbl">Detik</div>
-        </div>
-    </div>
-
-    <!-- Features (mirror login features dengan SVG icon) -->
-    <div class="features">
-        <div class="feat">
-            <span class="feat-icon">
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L2.5 4v5C2.5 12 5 14 8 14.5c3-.5 5.5-2.5 5.5-5.5V4L8 1.5z" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8.5l2 2L11 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            <div class="feat-title">Data Terenkripsi</div>
-            <div class="feat-sub">Keamanan data kandidat tier-1</div>
-        </div>
-        <div class="feat">
-            <span class="feat-icon">
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l1.8 4 4.2.5-3 3 .8 4.5L8 11.5 4.2 13.5 5 9 2 6l4.2-.5L8 1.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-            </span>
-            <div class="feat-title">OCR Otomatis</div>
-            <div class="feat-sub">Ekstrak data KTP & ijazah</div>
-        </div>
-        <div class="feat">
-            <span class="feat-icon">
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4l2.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            </span>
-            <div class="feat-title">Real-time Pipeline</div>
-            <div class="feat-sub">Tracking kandidat tiap stage</div>
-        </div>
-        <div class="feat">
-            <span class="feat-icon">
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M2 14V9c0-1 1-2 2-2h8c1 0 2 1 2 2v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 11v3M8 8v6M11 12v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            </span>
-            <div class="feat-title">Data-Driven Decision</div>
-            <div class="feat-sub">Score ranking & analytics</div>
-        </div>
-    </div>
-
-    <!-- Footer (style sama hero-foot login) -->
+    <!-- Footer at bottom -->
     <div class="footer">
         <span>© {{ date('Y') }} Bonecom Tricom Group</span>
         <span class="dot-line">
