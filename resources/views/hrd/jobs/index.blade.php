@@ -602,13 +602,18 @@ function updatePostypeEdit() { _updatePostype('.postype-card-edit','.postype-rad
         const safeTitle = escJs(r.title);
         const safeLoc   = escJs(r.location);
         const safeDesc  = escJs(r.description);
+        const viewUrl = '{{ url("/jobs") }}/' + r.id;
         return `<div style="display:flex;gap:6px;align-items:center;justify-content:flex-start;">
+            <a class="btn-act" style="background:#ECFEFF;color:#0E7490;text-decoration:none;" onmouseover="this.style.background='#CFFAFE'" onmouseout="this.style.background='#ECFEFF'"
+                href="${escAttr(viewUrl)}" target="_blank" rel="noopener" title="Lihat halaman publik lowongan (preview seperti pelamar lihat)">
+                <i class="bi bi-eye-fill" style="font-size:11px;"></i> View
+            </a>
             <button class="btn-act" style="background:#EEF2FF;color:#4F46E5;" onmouseover="this.style.background='#E0E7FF'" onmouseout="this.style.background='#EEF2FF'"
                 onclick="bukaModalEdit(${r.id},'${safeTitle}','${escAttr(r.code)}',${r.department_id},${r.category_id},'${escAttr(r.employment_type)}','${escAttr(r.work_type)}',${r.quota},'${safeLoc}','${r.salary_min ?? ''}','${r.salary_max ?? ''}','${r.open_date || ''}','${r.close_date_iso || ''}','${escAttr(r.status)}',\`${safeDesc}\`,${r.company_id ?? 'null'},'${escAttr(r.position_type)}')">
                 <i class="bi bi-pencil-fill" style="font-size:11px;"></i> Edit
             </button>
             <button class="btn-act" style="background:#FEF2F2;color:#EF4444;" onmouseover="this.style.background='#FEE2E2'" onmouseout="this.style.background='#FEF2F2'"
-                onclick="openHapusModal(${r.id},'${safeTitle}')">
+                onclick="openHapusModal(${r.id},'${safeTitle}')" title="Hapus lowongan">
                 <i class="bi bi-trash3-fill" style="font-size:11px;"></i>
             </button>
         </div>`;
@@ -623,7 +628,7 @@ function updatePostypeEdit() { _updatePostype('.postype-card-edit','.postype-rad
         { headerName: 'Kuota', field: 'quota', minWidth: 80, filter: 'agNumberColumnFilter', filterParams: { buttons:['clear'] }, cellStyle: { textAlign: 'center', fontSize: '13px', fontWeight: '700', color: '#374151' }, headerClass: 'text-center' },
         { headerName: 'Deadline', field: 'close_date_iso', minWidth: 140, cellRenderer: deadlineRenderer, filter: 'agDateColumnFilter', filterParams: { buttons:['clear'], comparator: (filterDate, cellValue) => { if (!cellValue) return -1; const d = new Date(cellValue); if (d < filterDate) return -1; if (d > filterDate) return 1; return 0; }} },
         { headerName: 'Status', field: 'status', minWidth: 110, cellRenderer: statusRenderer, filter: 'agSetColumnFilter', filterParams: { buttons:['clear'], values: ['active','draft','paused','closed'] } },
-        { headerName: 'Aksi', minWidth: 130, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, pinned: 'right' },
+        { headerName: 'Aksi', minWidth: 190, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, pinned: 'right' },
     ];
 
     const opts = {
