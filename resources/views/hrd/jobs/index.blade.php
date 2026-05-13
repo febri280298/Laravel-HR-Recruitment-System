@@ -2,6 +2,50 @@
 @section('title','Kelola Lowongan')
 @section('page-title','Kelola Lowongan Kerja')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@31.3.4/styles/ag-grid.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@31.3.4/styles/ag-theme-quartz.css">
+<style>
+.ag-theme-quartz{
+    --ag-font-family:'Inter','Plus Jakarta Sans',system-ui,sans-serif;
+    --ag-font-size:13px;
+    --ag-grid-size:6px;
+    --ag-border-radius:10px;
+    --ag-borders:solid 1px;
+    --ag-border-color:transparent;
+    --ag-row-border-style:solid;
+    --ag-row-border-width:1px;
+    --ag-row-border-color:#F1F5F9;
+    --ag-header-background-color:#FAFBFC;
+    --ag-header-foreground-color:#64748B;
+    --ag-header-cell-hover-background-color:#F1F5F9;
+    --ag-header-column-separator-display:none;
+    --ag-header-column-resize-handle-display:none;
+    --ag-header-height:44px;
+    --ag-background-color:#fff;
+    --ag-row-hover-color:#F8FAFC;
+    --ag-selected-row-background-color:#EEF2FF;
+    --ag-cell-horizontal-padding:16px;
+    --ag-input-border-color:#E2E8F0;
+    --ag-input-focus-border-color:#93C5FD;
+    --ag-checkbox-checked-color:#6366F1;
+    --ag-checkbox-unchecked-color:#CBD5E1;
+}
+.ag-theme-quartz .ag-root-wrapper{border:none;border-radius:0;}
+.ag-theme-quartz .ag-cell{display:flex !important;align-items:center;border-right:none;}
+.ag-theme-quartz .ag-header{border-bottom:1px solid #E2E8F0;background:linear-gradient(180deg,#FBFCFD,#F8FAFC);}
+.ag-theme-quartz .ag-header-cell-text{font-weight:700;font-size:11px;color:#6366F1;text-transform:uppercase;letter-spacing:.6px;}
+.ag-theme-quartz .ag-pinned-right-header,
+.ag-theme-quartz .ag-pinned-right-cols-container{border-left:1px solid #F1F5F9;}
+.ag-theme-quartz .ag-floating-filter{background:#fff;border-bottom:1px solid #F1F5F9;}
+.ag-theme-quartz .ag-floating-filter-input input{background:#F8FAFC;border:1px solid transparent;border-radius:8px;font-size:12px;padding:5px 10px;color:#1E293B;}
+.ag-theme-quartz .ag-floating-filter-input input:focus{background:#fff;border-color:#93C5FD;box-shadow:0 0 0 3px rgba(147,197,253,.18);outline:none;}
+.ag-theme-quartz .ag-floating-filter-input input::placeholder{color:#CBD5E1;font-size:11.5px;}
+.ag-theme-quartz .ag-paging-panel{border-top:1px solid #F1F5F9;background:#FAFBFF;font-size:12.5px;color:#64748B;padding:8px 16px;}
+.ag-theme-quartz .ag-row-selected{background:#EEF2FF !important;}
+</style>
+@endpush
+
 @php
     $companyColors = ['BTC'=>['#1D4ED8','#DBEAFE'],'BTP'=>['#059669','#D1FAE5'],'RIM'=>['#7C3AED','#EDE9FE'],'BTI'=>['#EA580C','#FED7AA'],'BMI'=>['#0891B2','#CFFAFE'],'BMS'=>['#DB2777','#FCE7F3']];
     $jobsGridData = $jobs->map(function($job) use ($companyColors) {
@@ -496,7 +540,8 @@ function updatePostypeEdit() { _updatePostype('.postype-card-edit','.postype-rad
 
 </script>
 
-{{-- ═══ AG GRID INIT — Jobs/Lowongan ═══ --}}
+{{-- ═══ AG GRID LIBRARY + INIT — Jobs/Lowongan ═══ --}}
+<script src="https://cdn.jsdelivr.net/npm/ag-grid-community@31.3.4/dist/ag-grid-community.min.js"></script>
 <script>
 (function() {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
