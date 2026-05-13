@@ -250,9 +250,27 @@ a{color:inherit;text-decoration:none;}
     .pg-info{display:none;}
     .foot{flex-direction:column;gap:8px;text-align:center;}
 }
+
+/* Language toggle (ID ↔ EN) */
+.lang-en{display:none;}
+body.lang-mode-en .lang-id{display:none;}
+body.lang-mode-en .lang-en{display:inline;}
+.lang-toggle{position:fixed;top:18px;right:20px;z-index:1000;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(8,145,178,.25);color:var(--cyan);border-radius:24px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(30,58,95,.08);}
+.lang-toggle:hover{background:#fff;border-color:rgba(8,145,178,.5);}
+.lang-toggle .lt-sep{opacity:.4;font-weight:400;}
+body.lang-mode-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
+body.lang-mode-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </style>
 </head>
 <body>
+
+<!-- Language toggle (fixed top-right) -->
+<button type="button" id="langToggle" class="lang-toggle" title="Switch language / Ganti bahasa">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 5h11M5 2v3M11 2v3M3 5L5 13h6l2-8M5.5 9.5h5M8 13l3-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="lt-id">ID</span><span class="lt-sep">/</span><span class="lt-en">EN</span>
+</button>
 
 <!-- Background decorations -->
 <div class="bg" aria-hidden="true">
@@ -288,8 +306,8 @@ a{color:inherit;text-decoration:none;}
             </div>
         </a>
         <div class="nav-cta">
-            <a href="{{ route('login') }}" class="nav-link">Masuk</a>
-            <a href="{{ route('register') }}" class="nav-cta-pri">Daftar</a>
+            <a href="{{ route('login') }}" class="nav-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span></a>
+            <a href="{{ route('register') }}" class="nav-cta-pri"><span class="lang-id">Daftar</span><span class="lang-en">Register</span></a>
         </div>
     </div>
 </nav>
@@ -298,26 +316,30 @@ a{color:inherit;text-decoration:none;}
 
     <!-- ── HERO ── -->
     <section class="hero">
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Lowongan Aktif &amp; Terbaru</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>
+            <span class="lang-id">Lowongan Aktif &amp; Terbaru</span>
+            <span class="lang-en">Active &amp; Latest Openings</span>
+        </div>
         <h1 class="hero-title">
-            Temukan <span class="acc">Karir Impian</span><br>
-            di Perusahaan Terkemuka.
+            <span class="lang-id">Temukan <span class="acc">Karir Impian</span><br>di Perusahaan Terkemuka.</span>
+            <span class="lang-en">Find Your <span class="acc">Dream Career</span><br>at Leading Companies.</span>
         </h1>
         <p class="hero-sub">
-            Jelajahi lowongan dari {{ $companies->count() }} perusahaan yang sedang mencari kandidat terbaik. Filter berdasarkan posisi, departemen, atau perusahaan favorit Anda.
+            <span class="lang-id">Jelajahi lowongan dari {{ $companies->count() }} perusahaan yang sedang mencari kandidat terbaik. Filter berdasarkan posisi, departemen, atau perusahaan favorit Anda.</span>
+            <span class="lang-en">Explore openings from {{ $companies->count() }} companies seeking top candidates. Filter by position, department, or your favorite company.</span>
         </p>
         <div class="hero-stats">
             <div class="hs">
                 <span class="hs-num">{{ $jobs->total() }}<em>+</em></span>
-                <span class="hs-lbl">Lowongan terbuka</span>
+                <span class="hs-lbl"><span class="lang-id">Lowongan terbuka</span><span class="lang-en">Open positions</span></span>
             </div>
             <div class="hs">
                 <span class="hs-num">{{ $companies->count() }}</span>
-                <span class="hs-lbl">Perusahaan mencari kandidat</span>
+                <span class="hs-lbl"><span class="lang-id">Perusahaan mencari kandidat</span><span class="lang-en">Companies hiring</span></span>
             </div>
             <div class="hs">
                 <span class="hs-num">{{ $departments->count() }}</span>
-                <span class="hs-lbl">Departemen</span>
+                <span class="hs-lbl"><span class="lang-id">Departemen</span><span class="lang-en">Departments</span></span>
             </div>
         </div>
 
@@ -325,23 +347,24 @@ a{color:inherit;text-decoration:none;}
         <form method="GET" class="search-card">
             <div class="sf-wrap">
                 <svg class="sf-icon" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                <input type="text" name="search" class="sf-input" placeholder="Cari posisi, role, atau kata kunci…" value="{{ request('search') }}">
+                <input type="text" name="search" class="sf-input" placeholder="Cari posisi, role, atau kata kunci…" value="{{ request('search') }}"
+                       data-ph-id="Cari posisi, role, atau kata kunci…" data-ph-en="Search position, role, or keyword…">
             </div>
-            <select name="department" class="sf-select">
-                <option value="">Semua Departemen</option>
+            <select name="department" class="sf-select" data-opt-all-id="Semua Departemen" data-opt-all-en="All Departments">
+                <option value="" class="opt-all">Semua Departemen</option>
                 @foreach($departments as $d)
                     <option value="{{ $d->id }}" @selected(request('department')==$d->id)>{{ $d->name }}</option>
                 @endforeach
             </select>
-            <select name="company" class="sf-select">
-                <option value="">Semua Perusahaan</option>
+            <select name="company" class="sf-select" data-opt-all-id="Semua Perusahaan" data-opt-all-en="All Companies">
+                <option value="" class="opt-all">Semua Perusahaan</option>
                 @foreach($companies as $c)
                     <option value="{{ $c->id }}" @selected(request('company')==$c->id)>{{ $c->short_name ?? $c->name }} ({{ $c->active_jobs_count }})</option>
                 @endforeach
             </select>
             <button type="submit" class="sf-btn">
                 <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                Cari Lowongan
+                <span class="lang-id">Cari Lowongan</span><span class="lang-en">Search Jobs</span>
             </button>
         </form>
 
@@ -551,5 +574,31 @@ a{color:inherit;text-decoration:none;}
 
 </div>
 
+<script>
+// ── Language toggle (ID ↔ EN) — share key 'bonecom_lang' dengan landing/login/register ──
+(function() {
+  const inputs = document.querySelectorAll('[data-ph-id]');
+  const selects = document.querySelectorAll('select[data-opt-all-id]');
+  const setLang = (lang) => {
+    document.body.classList.toggle('lang-mode-en', lang === 'en');
+    document.documentElement.lang = lang;
+    inputs.forEach(el => { el.placeholder = lang === 'en' ? el.dataset.phEn : el.dataset.phId; });
+    selects.forEach(sel => {
+      const opt = sel.querySelector('.opt-all');
+      if (opt) opt.textContent = lang === 'en' ? sel.dataset.optAllEn : sel.dataset.optAllId;
+    });
+    try { localStorage.setItem('bonecom_lang', lang); } catch(e){}
+  };
+  let saved = 'id';
+  try { saved = localStorage.getItem('bonecom_lang') || 'id'; } catch(e){}
+  setLang(saved);
+  const toggleBtn = document.getElementById('langToggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setLang(document.body.classList.contains('lang-mode-en') ? 'id' : 'en');
+    });
+  }
+})();
+</script>
 </body>
 </html>

@@ -237,9 +237,27 @@ a{color:inherit;text-decoration:none;}
     .related-grid{grid-template-columns:1fr;}
     .foot{flex-direction:column;gap:8px;text-align:center;}
 }
+
+/* Language toggle (ID ↔ EN) */
+.lang-en{display:none;}
+body.lang-mode-en .lang-id{display:none;}
+body.lang-mode-en .lang-en{display:inline;}
+.lang-toggle{position:fixed;top:18px;right:20px;z-index:1000;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(8,145,178,.25);color:var(--cyan);border-radius:24px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(30,58,95,.08);}
+.lang-toggle:hover{background:#fff;border-color:rgba(8,145,178,.5);}
+.lang-toggle .lt-sep{opacity:.4;font-weight:400;}
+body.lang-mode-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
+body.lang-mode-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </style>
 </head>
 <body>
+
+<!-- Language toggle (fixed top-right) -->
+<button type="button" id="langToggle" class="lang-toggle" title="Switch language / Ganti bahasa">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 5h11M5 2v3M11 2v3M3 5L5 13h6l2-8M5.5 9.5h5M8 13l3-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="lt-id">ID</span><span class="lt-sep">/</span><span class="lt-en">EN</span>
+</button>
 
 <!-- Background decorations -->
 <div class="bg" aria-hidden="true">
@@ -275,8 +293,8 @@ a{color:inherit;text-decoration:none;}
             </div>
         </a>
         <div class="nav-cta">
-            <a href="{{ route('login') }}" class="nav-link">Masuk</a>
-            <a href="{{ route('register') }}" class="nav-cta-pri">Daftar</a>
+            <a href="{{ route('login') }}" class="nav-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span></a>
+            <a href="{{ route('register') }}" class="nav-cta-pri"><span class="lang-id">Daftar</span><span class="lang-en">Register</span></a>
         </div>
     </div>
 </nav>
@@ -361,8 +379,8 @@ a{color:inherit;text-decoration:none;}
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M7 8h6M7 11h6M9 14h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 5v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></svg>
             </div>
             <div class="salary-info">
-                <div class="salary-lbl">Kisaran Gaji</div>
-                <div class="salary-val">Rp {{ number_format($job->salary_min) }} – Rp {{ number_format($job->salary_max) }}<em>/ bulan</em></div>
+                <div class="salary-lbl"><span class="lang-id">Kisaran Gaji</span><span class="lang-en">Salary Range</span></div>
+                <div class="salary-val">Rp {{ number_format($job->salary_min) }} – Rp {{ number_format($job->salary_max) }}<em><span class="lang-id">/ bulan</span><span class="lang-en">/ month</span></em></div>
             </div>
         </div>
         @endif
@@ -381,7 +399,7 @@ a{color:inherit;text-decoration:none;}
                     <div class="panel-h-ico cy">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 6h6M5 9h6M5 12h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                     </div>
-                    <h2 class="panel-title">Deskripsi Pekerjaan</h2>
+                    <h2 class="panel-title"><span class="lang-id">Deskripsi Pekerjaan</span><span class="lang-en">Job Description</span></h2>
                 </div>
                 <div class="desc-body">{!! nl2br(e($job->description)) !!}</div>
             </section>
@@ -394,7 +412,7 @@ a{color:inherit;text-decoration:none;}
                     <div class="panel-h-ico gr">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L2.5 4v5C2.5 12 5 14 8 14.5c3-.5 5.5-2.5 5.5-5.5V4L8 1.5z" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 8.5l2 2L11 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </div>
-                    <h2 class="panel-title">Persyaratan</h2>
+                    <h2 class="panel-title"><span class="lang-id">Persyaratan</span><span class="lang-en">Requirements</span></h2>
                 </div>
                 <div class="req-list">
                     @foreach($job->requirements as $r)
@@ -475,24 +493,28 @@ a{color:inherit;text-decoration:none;}
             <aside class="apply-card">
                 <div class="apply-eyebrow">
                     <span class="apply-eyebrow-dot"></span>
-                    {{ $isClosed ? 'Lowongan Ditutup' : 'Sedang Mencari Kandidat' }}
+                    @if($isClosed)
+                        <span class="lang-id">Lowongan Ditutup</span><span class="lang-en">Position Closed</span>
+                    @else
+                        <span class="lang-id">Sedang Mencari Kandidat</span><span class="lang-en">Now Hiring</span>
+                    @endif
                 </div>
-                <div class="apply-title">Lamar Pekerjaan Ini</div>
-                <p class="apply-sub">Daftar gratis, lengkapi profil, dan kirim lamaran dalam hitungan menit.</p>
+                <div class="apply-title"><span class="lang-id">Lamar Pekerjaan Ini</span><span class="lang-en">Apply for This Job</span></div>
+                <p class="apply-sub"><span class="lang-id">Daftar gratis, lengkapi profil, dan kirim lamaran dalam hitungan menit.</span><span class="lang-en">Register free, complete your profile, and submit your application in minutes.</span></p>
 
                 @auth
                     <a href="{{ route('applicant.jobs.show', $job) }}" class="btn-pri">
                         <svg width="17" height="17" viewBox="0 0 18 18" fill="none"><path d="M3 9l4 4 8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        Lamar Sekarang
+                        <span class="lang-id">Lamar Sekarang</span><span class="lang-en">Apply Now</span>
                     </a>
                 @else
                     <a href="{{ route('register') }}" class="btn-pri">
                         <svg width="17" height="17" viewBox="0 0 18 18" fill="none"><circle cx="7.5" cy="6" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M2 16c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 5v4M16 7h-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                        Daftar &amp; Lamar
+                        <span class="lang-id">Daftar &amp; Lamar</span><span class="lang-en">Register &amp; Apply</span>
                     </a>
                     <a href="{{ route('login') }}" class="btn-out">
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 4l-3 3 3 3M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 2h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                        Sudah punya akun? Masuk
+                        <span class="lang-id">Sudah punya akun? Masuk</span><span class="lang-en">Already have an account? Sign In</span>
                     </a>
                 @endauth
 
@@ -596,12 +618,15 @@ a{color:inherit;text-decoration:none;}
             <div>
                 <h2 style="font-family:'Poppins',sans-serif;font-weight:800;font-size:24px;color:var(--navy);letter-spacing:-.4px;line-height:1.15;">
                     <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--cyan);margin-right:10px;vertical-align:middle;"></span>
-                    Lowongan Serupa
+                    <span class="lang-id">Lowongan Serupa</span><span class="lang-en">Similar Jobs</span>
                 </h2>
-                <p style="font-size:13px;color:var(--muted);margin-top:4px;">Posisi sejenis dari {{ $coName }} atau {{ $job->department->name ?? 'departemen yang sama' }}.</p>
+                <p style="font-size:13px;color:var(--muted);margin-top:4px;">
+                    <span class="lang-id">Posisi sejenis dari {{ $coName }} atau {{ $job->department->name ?? 'departemen yang sama' }}.</span>
+                    <span class="lang-en">Similar positions from {{ $coName }} or {{ $job->department->name ?? 'the same department' }}.</span>
+                </p>
             </div>
             <a href="{{ route('public.jobs') }}" style="font-size:13px;color:var(--navy2);font-weight:600;display:inline-flex;align-items:center;gap:5px;">
-                Lihat semua
+                <span class="lang-id">Lihat semua</span><span class="lang-en">View all</span>
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
         </div>
@@ -666,6 +691,25 @@ function copyLink(btn) {
         document.body.removeChild(ta);
     }
 }
+</script>
+<script>
+// ── Language toggle (ID ↔ EN) — share key 'bonecom_lang' ──
+(function() {
+  const setLang = (lang) => {
+    document.body.classList.toggle('lang-mode-en', lang === 'en');
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('bonecom_lang', lang); } catch(e){}
+  };
+  let saved = 'id';
+  try { saved = localStorage.getItem('bonecom_lang') || 'id'; } catch(e){}
+  setLang(saved);
+  const toggleBtn = document.getElementById('langToggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setLang(document.body.classList.contains('lang-mode-en') ? 'id' : 'en');
+    });
+  }
+})();
 </script>
 </body>
 </html>
