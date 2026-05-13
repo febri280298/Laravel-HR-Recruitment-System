@@ -1,9 +1,25 @@
+@php
+    // Read branding dari Admin Settings (sama seperti layouts/app.blade.php)
+    try {
+        $brand = \App\Models\SystemSetting::whereIn('key', [
+            'branding_logo','branding_brand_text','company_name',
+        ])->pluck('value','key')->toArray();
+    } catch (\Throwable $e) { $brand = []; }
+    $brandLogo     = $brand['branding_logo']       ?? null;
+    $brandText     = $brand['branding_brand_text'] ?? 'RecruitSys';
+    $brandSubtitle = $brand['company_name']        ?? 'Industrial Recruitment Platform';
+    // Split brand_text untuk efek 2-warna (kata pertama navy, sisanya cyan).
+    // Kalau brand cuma 1 kata, semuanya navy.
+    $brandParts = explode(' ', trim($brandText), 2);
+    $brandPart1 = $brandParts[0] ?? '';
+    $brandPart2 = $brandParts[1] ?? '';
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RecruitSys — Platform Rekrutmen Digital</title>
+<title>{{ $brandText }} — {{ $brandSubtitle }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
@@ -161,11 +177,15 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 <div class="container">
   <a class="navbar-brand" href="/">
     <span class="brand-logo">
-      <img src="{{ asset('img/logo-btc-draft.png') }}" alt="Bonecom Tricom" onerror="this.parentElement.classList.add('fallback');this.outerHTML='RS'">
+      @if($brandLogo)
+        <img src="{{ asset('storage/'.$brandLogo) }}?v={{ time() }}" alt="{{ $brandText }}">
+      @else
+        <img src="{{ asset('img/logo-btc-draft.png') }}" alt="{{ $brandText }}" onerror="this.parentElement.classList.add('fallback');this.outerHTML='{{ strtoupper(substr($brandPart1,0,1).substr($brandPart2,0,1)) }}'">
+      @endif
     </span>
     <span class="brand-meta">
-      <span class="nm">Recruit<span>Sys</span></span>
-      <span class="sb">Industrial Recruitment Platform</span>
+      <span class="nm">{{ $brandPart1 }}@if($brandPart2)<span> {{ $brandPart2 }}</span>@endif</span>
+      <span class="sb">{{ $brandSubtitle }}</span>
     </span>
   </a>
   <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
@@ -408,8 +428,8 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
   <div class="container">
     <div class="row g-4">
       <div class="col-lg-4">
-        <div class="footer-brand"><i class="bi bi-journal-text me-1" style="color:var(--cyan);"></i>Recruit<span>Sys</span></div>
-        <p class="footer-desc">Platform rekrutmen digital terintegrasi untuk perusahaan modern Indonesia.</p>
+        <div class="footer-brand"><i class="bi bi-journal-text me-1" style="color:var(--cyan);"></i>{{ $brandPart1 }}@if($brandPart2)<span> {{ $brandPart2 }}</span>@endif</div>
+        <p class="footer-desc">{{ $brandSubtitle }} — platform rekrutmen digital terintegrasi.</p>
       </div>
       <div class="col-6 col-lg-2">
         <div class="footer-heading">Platform</div>
@@ -439,7 +459,7 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
     </div>
     <div class="footer-divider"></div>
     <div class="d-flex justify-content-between flex-wrap gap-2">
-      <div class="footer-copy">© IT Department By A Febri H &nbsp;·&nbsp; RecruitSys 2026</div>
+      <div class="footer-copy">© IT Department By A Febri H &nbsp;·&nbsp; {{ $brandText }} {{ date('Y') }}</div>
       <div class="footer-copy">Made with ❤️ for Indonesian Industry</div>
     </div>
   </div>
