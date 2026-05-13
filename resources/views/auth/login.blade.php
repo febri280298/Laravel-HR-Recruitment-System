@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Masuk — RecruitSys</title>
+<title>Masuk — {{ $brandText }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -265,11 +265,11 @@ body{
     <section class="hero">
         <div class="brand">
             <div class="brand-mark">
-                <img src="{{ asset('img/logo-btc-draft.png') }}" alt="Bonecom Tricom" onerror="this.parentElement.classList.add('fallback');this.outerHTML='RS'">
+                @if($brandLogo)<img src="{{ asset('storage/'.$brandLogo) }}" alt="{{ $brandText }}">@else<img src="{{ asset('img/logo-btc-draft.png') }}" alt="{{ $brandText }}" onerror="this.parentElement.classList.add('fallback');this.outerHTML='{{ strtoupper(substr($brandPart1,0,1).substr($brandPart2,0,1)) }}'">@endif
             </div>
             <div class="brand-txt">
-                <div class="nm">Recruit<span>Sys</span></div>
-                <div class="sb">Industrial Recruitment Platform</div>
+                <div class="nm">{{ $brandPart1 }}@if($brandPart2)<span> {{ $brandPart2 }}</span>@endif</div>
+                <div class="sb">{{ $brandSubtitle }}</div>
             </div>
         </div>
 

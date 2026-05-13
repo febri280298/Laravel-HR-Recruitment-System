@@ -1,19 +1,3 @@
-@php
-    // Read branding dari Admin Settings (sama seperti layouts/app.blade.php)
-    try {
-        $brand = \App\Models\SystemSetting::whereIn('key', [
-            'branding_logo','branding_brand_text','company_name',
-        ])->pluck('value','key')->toArray();
-    } catch (\Throwable $e) { $brand = []; }
-    $brandLogo     = $brand['branding_logo']       ?? null;
-    $brandText     = $brand['branding_brand_text'] ?? 'RecruitSys';
-    $brandSubtitle = $brand['company_name']        ?? 'Industrial Recruitment Platform';
-    // Split brand_text untuk efek 2-warna (kata pertama navy, sisanya cyan).
-    // Kalau brand cuma 1 kata, semuanya navy.
-    $brandParts = explode(' ', trim($brandText), 2);
-    $brandPart1 = $brandParts[0] ?? '';
-    $brandPart2 = $brandParts[1] ?? '';
-@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -409,7 +393,7 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
         Siap Memulai Proses<br>Rekrutmen <span style="color:var(--orange);">Lebih Baik?</span>
       </h2>
       <p style="font-size:15px;color:rgba(255,255,255,.6);max-width:460px;margin:0 auto 32px;line-height:1.75;">
-        Bergabung dengan perusahaan yang telah mempercayakan proses rekrutmen mereka kepada RecruitSys.
+        Bergabung dengan perusahaan yang telah mempercayakan proses rekrutmen mereka kepada {{ $brandText }}.
       </p>
       <div class="d-flex gap-3 justify-content-center flex-wrap">
         <a href="{{ route('register') }}" class="btn-cta">

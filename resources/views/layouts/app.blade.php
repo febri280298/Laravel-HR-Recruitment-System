@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — RecruitSys</title>
+    <title>@yield('title', 'Dashboard') — {{ $brandText }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -277,7 +277,7 @@
     <div class="sidebar-brand">
         <div class="d-flex align-items-center gap-2">
             <div style="width:34px;height:34px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;"><i class="bi bi-people-fill text-white" style="font-size:16px;"></i></div>
-            <div><div class="brand-name">RecruitSys</div><div class="brand-sub">Recruitment Platform</div></div>
+            <div><div class="brand-name">{{ $brandText }}</div><div class="brand-sub">{{ $brandSubtitle }}</div></div>
         </div>
     </div>
     @include('layouts.sidebar-admin')

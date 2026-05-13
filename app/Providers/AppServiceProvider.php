@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,7 +20,49 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->applyMailOverrideFromDb();
+        $this->shareBrandingToViews();
         $this->configureRateLimiters();
+    }
+
+    /**
+     * Share branding vars ke SEMUA view secara global supaya navbar, header,
+     * footer, title bisa pakai $brandText / $brandLogo / $brandSubtitle
+     * tanpa harus @php block di tiap file.
+     */
+    protected function shareBrandingToViews(): void
+    {
+        try {
+            if (!Schema::hasTable('system_settings')) {
+                $this->shareDefaultBranding();
+                return;
+            }
+            $brand = \App\Models\SystemSetting::whereIn('key', [
+                'branding_logo','branding_brand_text','company_name',
+            ])->pluck('value','key')->toArray();
+
+            $brandText     = $brand['branding_brand_text'] ?? 'RecruitSys';
+            $brandSubtitle = $brand['company_name']        ?? 'Industrial Recruitment Platform';
+            $brandLogo     = $brand['branding_logo']       ?? null;
+
+            // Split untuk efek 2-warna di navbar (Bonecom navy + Career cyan).
+            $parts = explode(' ', trim($brandText), 2);
+            View::share('brandText',     $brandText);
+            View::share('brandSubtitle', $brandSubtitle);
+            View::share('brandLogo',     $brandLogo);
+            View::share('brandPart1',    $parts[0] ?? '');
+            View::share('brandPart2',    $parts[1] ?? '');
+        } catch (\Throwable $e) {
+            $this->shareDefaultBranding();
+        }
+    }
+
+    protected function shareDefaultBranding(): void
+    {
+        View::share('brandText',     'RecruitSys');
+        View::share('brandSubtitle', 'Industrial Recruitment Platform');
+        View::share('brandLogo',     null);
+        View::share('brandPart1',    'Recruit');
+        View::share('brandPart2',    'Sys');
     }
 
     /**

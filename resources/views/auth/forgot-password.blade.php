@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lupa Password — RecruitSys</title>
+<title>Lupa Password — {{ $brandText }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 <style>
@@ -42,7 +42,7 @@ body::after{content:'';position:absolute;width:400px;height:400px;border-radius:
 <body>
 <div class="card">
     <div class="wave-top"></div>
-    <div class="brand">Recruit<span>Sys</span></div>
+    <div class="brand">{{ $brandPart1 }}@if($brandPart2)<span> {{ $brandPart2 }}</span>@endif</div>
     <div class="f-badge"><i class="bi bi-shield-lock"></i> Reset Password</div>
     <div class="f-title">Lupa Password?</div>
     <div class="f-sub">Masukkan email akun Anda. Kami akan kirim kode OTP 6-digit untuk reset password.</div>
