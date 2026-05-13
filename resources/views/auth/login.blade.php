@@ -227,9 +227,28 @@ body{
     .feat{font-size:11.5px;}
     .hero-foot{padding-top:18px;font-size:11px;}
 }
+
+/* Language toggle (ID ↔ EN) — body pakai 'lang-mode-en' (bukan 'lang-en'!)
+   supaya tidak collision dengan rule .lang-en{display:none}. */
+.lang-en{display:none;}
+body.lang-mode-en .lang-id{display:none;}
+body.lang-mode-en .lang-en{display:inline;}
+.lang-toggle{position:fixed;top:18px;right:20px;z-index:1000;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(8,145,178,.25);color:var(--cyan);border-radius:24px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(30,58,95,.08);}
+.lang-toggle:hover{background:#fff;border-color:rgba(8,145,178,.5);box-shadow:0 6px 18px rgba(30,58,95,.12);}
+.lang-toggle .lt-sep{opacity:.4;font-weight:400;}
+body.lang-mode-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
+body.lang-mode-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </style>
 </head>
 <body>
+
+<!-- Language toggle (fixed top-right) -->
+<button type="button" id="langToggle" class="lang-toggle" title="Switch language / Ganti bahasa">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 5h11M5 2v3M11 2v3M3 5L5 13h6l2-8M5.5 9.5h5M8 13l3-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="lt-id">ID</span><span class="lt-sep">/</span><span class="lt-en">EN</span>
+</button>
 
 <!-- Background decorations (full viewport) -->
 <div class="bg" aria-hidden="true">
@@ -274,43 +293,54 @@ body{
         </div>
 
         <div class="hero-mid">
-            <div class="eyebrow"><span class="eyebrow-dot"></span>Sistem Aktif &amp; Siap Digunakan</div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>
+                <span class="lang-id">Sistem Aktif &amp; Siap Digunakan</span>
+                <span class="lang-en">System Active &amp; Ready to Use</span>
+            </div>
             <h1 class="headline">
-                Rekrut Lebih<br>
-                <span class="acc">Cerdas.</span><br>
-                Lebih Cepat.
+                <span class="lang-id">
+                    Rekrut Lebih<br>
+                    <span class="acc">Cerdas.</span><br>
+                    Lebih Cepat.
+                </span>
+                <span class="lang-en">
+                    Recruit<br>
+                    <span class="acc">Smarter.</span><br>
+                    Faster.
+                </span>
             </h1>
             <p class="lead">
-                Platform rekrutmen digital dengan OCR KTP otomatis, pipeline screening terintegrasi, dan keputusan berbasis data — dirancang untuk kebutuhan industri Indonesia.
+                <span class="lang-id">Platform rekrutmen digital dengan OCR KTP otomatis, pipeline screening terintegrasi, dan keputusan berbasis data — dirancang untuk kebutuhan industri Indonesia.</span>
+                <span class="lang-en">Digital recruitment platform with automatic ID OCR, integrated screening pipeline, and data-driven decisions — designed for Indonesian industry.</span>
             </p>
 
             <div class="kpi-grid">
                 <div class="kpi">
                     <div class="kpi-num">{{ \App\Models\Application::count() }}<em>+</em></div>
-                    <div class="kpi-lbl">Pelamar</div>
+                    <div class="kpi-lbl"><span class="lang-id">Pelamar</span><span class="lang-en">Applicants</span></div>
                 </div>
                 <div class="kpi">
                     <div class="kpi-num">{{ \App\Models\JobPosition::where('status','open')->count() }}<em>+</em></div>
-                    <div class="kpi-lbl">Lowongan</div>
+                    <div class="kpi-lbl"><span class="lang-id">Lowongan</span><span class="lang-en">Jobs</span></div>
                 </div>
                 <div class="kpi">
                     <div class="kpi-num">{{ \App\Models\Company::count() }}</div>
-                    <div class="kpi-lbl">Perusahaan</div>
+                    <div class="kpi-lbl"><span class="lang-id">Perusahaan</span><span class="lang-en">Companies</span></div>
                 </div>
             </div>
 
             <div class="feat-strip">
                 <span class="feat">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L2.5 4v5C2.5 12 5 14 8 14.5c3-.5 5.5-2.5 5.5-5.5V4L8 1.5z" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 8.5l2 2L11 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    Data Terenkripsi
+                    <span class="lang-id">Data Terenkripsi</span><span class="lang-en">Encrypted Data</span>
                 </span>
                 <span class="feat">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 4v4l2.5 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                    Real-time Pipeline
+                    <span class="lang-id">Real-time Pipeline</span><span class="lang-en">Real-time Pipeline</span>
                 </span>
                 <span class="feat">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l1.8 4 4.2.5-3 3 .8 4.5L8 11.5 4.2 13.5 5 9 2 6l4.2-.5L8 1.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-                    OCR Otomatis
+                    <span class="lang-id">OCR Otomatis</span><span class="lang-en">Auto OCR</span>
                 </span>
             </div>
         </div>
@@ -327,10 +357,10 @@ body{
             <div class="fc-head">
                 <div class="fc-tag">
                     <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1l1.5 3.5L11 5l-2.5 2.5L9 11 6 9 3 11l.5-3.5L1 5l3.5-.5L6 1z"/></svg>
-                    Selamat Datang
+                    <span class="lang-id">Selamat Datang</span><span class="lang-en">Welcome Back</span>
                 </div>
-                <h2 class="fc-title">Masuk ke Akun</h2>
-                <p class="fc-sub">Lanjutkan perjalanan rekrutmen Anda hari ini.</p>
+                <h2 class="fc-title"><span class="lang-id">Masuk ke Akun</span><span class="lang-en">Sign In to Your Account</span></h2>
+                <p class="fc-sub"><span class="lang-id">Lanjutkan perjalanan rekrutmen Anda hari ini.</span><span class="lang-en">Continue your recruitment journey today.</span></p>
             </div>
 
             @if(session('error'))
@@ -359,18 +389,20 @@ body{
                     <div class="field-row"><label>NIK / Email</label></div>
                     <div class="input-wrap">
                         <svg class="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M3 13.5c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                        <input class="input" type="text" name="login" placeholder="NIK 16 digit atau alamat email" value="{{ old('login') }}" required autofocus autocomplete="username">
+                        <input class="input lang-id-ph" type="text" name="login" placeholder="NIK 16 digit atau alamat email" value="{{ old('login') }}" required autofocus autocomplete="username"
+                               data-ph-id="NIK 16 digit atau alamat email" data-ph-en="16-digit National ID or email address">
                     </div>
                 </div>
 
                 <div class="field">
                     <div class="field-row">
                         <label>Password</label>
-                        <a href="{{ route('password.forgot') }}" class="link">Lupa password?</a>
+                        <a href="{{ route('password.forgot') }}" class="link"><span class="lang-id">Lupa password?</span><span class="lang-en">Forgot password?</span></a>
                     </div>
                     <div class="input-wrap">
                         <svg class="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="currentColor"/></svg>
-                        <input class="input has-rt" type="password" name="password" id="pw" placeholder="Kata sandi Anda" required autocomplete="current-password">
+                        <input class="input has-rt" type="password" name="password" id="pw" placeholder="Kata sandi Anda" required autocomplete="current-password"
+                               data-ph-id="Kata sandi Anda" data-ph-en="Your password">
                         <button type="button" class="input-rt" onclick="togglePw()" aria-label="Toggle password visibility">
                             <svg id="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/>
@@ -383,20 +415,20 @@ body{
                 <label class="remember">
                     <input type="checkbox" name="remember" id="remember">
                     <span class="box"><svg width="11" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 5l3 3 7-7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="lbl">Ingat saya di perangkat ini</span>
+                    <span class="lbl"><span class="lang-id">Ingat saya di perangkat ini</span><span class="lang-en">Remember me on this device</span></span>
                 </label>
 
                 <button type="submit" class="btn-primary">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    Masuk Sekarang
+                    <span class="lang-id">Masuk Sekarang</span><span class="lang-en">Sign In Now</span>
                 </button>
             </form>
 
-            <div class="divider"><span class="ln"></span><span class="tx">atau</span><span class="ln"></span></div>
+            <div class="divider"><span class="ln"></span><span class="tx"><span class="lang-id">atau</span><span class="lang-en">or</span></span><span class="ln"></span></div>
 
             <a href="{{ route('register') }}" class="btn-ghost">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2 13.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 4v4M14 6h-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                Daftar sebagai Pelamar Baru
+                <span class="lang-id">Daftar sebagai Pelamar Baru</span><span class="lang-en">Register as New Applicant</span>
             </a>
 
             {{-- ═══ DEMO LOGIN PANEL ═══ --}}
@@ -404,9 +436,9 @@ body{
                 <div class="demo-head">
                     <span class="demo-title">
                         <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.8 4.5 4.9.4-3.7 3.2 1.1 4.8L8 11.5 3.9 13.9 5 9.1 1.3 5.9l4.9-.4L8 1z"/></svg>
-                        Akun Demo
+                        <span class="lang-id">Akun Demo</span><span class="lang-en">Demo Accounts</span>
                     </span>
-                    <span class="demo-hint">klik untuk isi otomatis</span>
+                    <span class="demo-hint"><span class="lang-id">klik untuk isi otomatis</span><span class="lang-en">click to auto-fill</span></span>
                 </div>
                 <div class="demo-grid">
                     <button type="button" class="demo-btn" data-login="admin@recruitsys.com" data-pwd="password" data-role="Admin">
@@ -417,12 +449,12 @@ body{
                     <button type="button" class="demo-btn" data-login="hrd@recruitsys.com" data-pwd="password" data-role="HRD">
                         <div class="demo-icon">👥</div>
                         <div class="demo-role">HRD</div>
-                        <div class="demo-sub">Tim Rekrutmen</div>
+                        <div class="demo-sub"><span class="lang-id">Tim Rekrutmen</span><span class="lang-en">Recruitment Team</span></div>
                     </button>
                     <button type="button" class="demo-btn" data-login="pelamar@recruitsys.com" data-pwd="password" data-role="Pelamar">
                         <div class="demo-icon">🧑‍💻</div>
-                        <div class="demo-role">Pelamar</div>
-                        <div class="demo-sub">Kandidat</div>
+                        <div class="demo-role"><span class="lang-id">Pelamar</span><span class="lang-en">Applicant</span></div>
+                        <div class="demo-sub"><span class="lang-id">Kandidat</span><span class="lang-en">Candidate</span></div>
                     </button>
                 </div>
             </div>
@@ -446,6 +478,27 @@ function togglePw(){
         ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/>'
         : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 6.1A11 11 0 0 1 12 6c6.5 0 10 6 10 6a18 18 0 0 1-3.2 4M6.6 6.6A18.6 18.6 0 0 0 2 12s3.5 6 10 6c1.6 0 3-.3 4.3-.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.6"/>';
 }
+
+// ── Language toggle (ID ↔ EN) — share key 'bonecom_lang' dengan landing ──
+(function() {
+  const inputs = document.querySelectorAll('[data-ph-id]');
+  const setLang = (lang) => {
+    document.body.classList.toggle('lang-mode-en', lang === 'en');
+    document.documentElement.lang = lang;
+    // Update placeholder input fields (CSS span trick tidak bisa apply ke attr)
+    inputs.forEach(el => { el.placeholder = lang === 'en' ? el.dataset.phEn : el.dataset.phId; });
+    try { localStorage.setItem('bonecom_lang', lang); } catch(e){}
+  };
+  let saved = 'id';
+  try { saved = localStorage.getItem('bonecom_lang') || 'id'; } catch(e){}
+  setLang(saved);
+  const toggleBtn = document.getElementById('langToggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setLang(document.body.classList.contains('lang-mode-en') ? 'id' : 'en');
+    });
+  }
+})();
 
 // ── Demo Login auto-fill ──
 (function(){

@@ -276,9 +276,28 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
     .step-lbl{font-size:12.5px;}
     .step-desc{font-size:10.5px;}
 }
+
+/* Language toggle (ID ↔ EN) — body pakai 'lang-mode-en' supaya tidak
+   collision dengan rule .lang-en{display:none}. */
+.lang-en{display:none;}
+body.lang-mode-en .lang-id{display:none;}
+body.lang-mode-en .lang-en{display:inline;}
+.lang-toggle{position:fixed;top:18px;right:20px;z-index:1000;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(8,145,178,.25);color:var(--cyan);border-radius:24px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(30,58,95,.08);}
+.lang-toggle:hover{background:#fff;border-color:rgba(8,145,178,.5);box-shadow:0 6px 18px rgba(30,58,95,.12);}
+.lang-toggle .lt-sep{opacity:.4;font-weight:400;}
+body.lang-mode-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
+body.lang-mode-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </style>
 </head>
 <body>
+
+<!-- Language toggle (fixed top-right) -->
+<button type="button" id="langToggle" class="lang-toggle" title="Switch language / Ganti bahasa">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 5h11M5 2v3M11 2v3M3 5L5 13h6l2-8M5.5 9.5h5M8 13l3-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="lt-id">ID</span><span class="lt-sep">/</span><span class="lt-en">EN</span>
+</button>
 
 <!-- Background decorations -->
 <div class="bg" aria-hidden="true">
@@ -323,42 +342,48 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
         </div>
 
         <div class="hero-mid">
-            <div class="eyebrow"><span class="eyebrow-dot"></span>Pendaftaran Pelamar</div>
-            <h1 class="headline">Bergabung<br>Bersama <span class="acc">Kami</span></h1>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>
+                <span class="lang-id">Pendaftaran Pelamar</span><span class="lang-en">Applicant Registration</span>
+            </div>
+            <h1 class="headline">
+                <span class="lang-id">Bergabung<br>Bersama <span class="acc">Kami</span></span>
+                <span class="lang-en">Join<br>Our <span class="acc">Team</span></span>
+            </h1>
             <p class="lead">
-                Daftarkan diri dan temukan peluang karir terbaik di Bonecom Tricom Group. Proses pendaftaran terpandu, OCR KTP otomatis, dan verifikasi email sekali klik.
+                <span class="lang-id">Daftarkan diri dan temukan peluang karir terbaik di Bonecom Tricom Group. Proses pendaftaran terpandu, OCR KTP otomatis, dan verifikasi email sekali klik.</span>
+                <span class="lang-en">Register and discover the best career opportunities at Bonecom Tricom Group. Guided sign-up, automatic ID OCR, and one-click email verification.</span>
             </p>
 
             <div class="step-list">
                 <div class="step active" id="p1">
                     <div class="step-num">01</div>
                     <div class="step-body">
-                        <div class="step-lbl">Upload KTP</div>
-                        <div class="step-desc">Scan &amp; OCR otomatis</div>
+                        <div class="step-lbl"><span class="lang-id">Upload KTP</span><span class="lang-en">Upload ID</span></div>
+                        <div class="step-desc"><span class="lang-id">Scan &amp; OCR otomatis</span><span class="lang-en">Auto scan &amp; OCR</span></div>
                     </div>
                     <svg class="step-tick" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" fill="currentColor" opacity=".15"/><path d="M4.5 7l2 2 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <div class="step" id="p2">
                     <div class="step-num">02</div>
                     <div class="step-body">
-                        <div class="step-lbl">Data Pribadi</div>
-                        <div class="step-desc">Lengkapi profil Anda</div>
+                        <div class="step-lbl"><span class="lang-id">Data Pribadi</span><span class="lang-en">Personal Info</span></div>
+                        <div class="step-desc"><span class="lang-id">Lengkapi profil Anda</span><span class="lang-en">Complete your profile</span></div>
                     </div>
                     <svg class="step-tick" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" fill="currentColor" opacity=".15"/><path d="M4.5 7l2 2 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <div class="step" id="p3">
                     <div class="step-num">03</div>
                     <div class="step-body">
-                        <div class="step-lbl">Verifikasi Email</div>
-                        <div class="step-desc">Konfirmasi via OTP</div>
+                        <div class="step-lbl"><span class="lang-id">Verifikasi Email</span><span class="lang-en">Email Verification</span></div>
+                        <div class="step-desc"><span class="lang-id">Konfirmasi via OTP</span><span class="lang-en">Confirm via OTP</span></div>
                     </div>
                     <svg class="step-tick" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" fill="currentColor" opacity=".15"/><path d="M4.5 7l2 2 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <div class="step" id="p4">
                     <div class="step-num">04</div>
                     <div class="step-body">
-                        <div class="step-lbl">Buat Password</div>
-                        <div class="step-desc">Keamanan akun Anda</div>
+                        <div class="step-lbl"><span class="lang-id">Buat Password</span><span class="lang-en">Create Password</span></div>
+                        <div class="step-desc"><span class="lang-id">Keamanan akun Anda</span><span class="lang-en">Secure your account</span></div>
                     </div>
                     <svg class="step-tick" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" fill="currentColor" opacity=".15"/><path d="M4.5 7l2 2 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
@@ -367,15 +392,15 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
             <div class="kpi-row">
                 <div class="kpi-item">
                     <div class="kpi-num">{{ \App\Models\Company::count() }}</div>
-                    <div class="kpi-lbl">Perusahaan</div>
+                    <div class="kpi-lbl"><span class="lang-id">Perusahaan</span><span class="lang-en">Companies</span></div>
                 </div>
                 <div class="kpi-item">
                     <div class="kpi-num">{{ \App\Models\Application::count() }}<em>+</em></div>
-                    <div class="kpi-lbl">Pelamar</div>
+                    <div class="kpi-lbl"><span class="lang-id">Pelamar</span><span class="lang-en">Applicants</span></div>
                 </div>
                 <div class="kpi-item">
                     <div class="kpi-num">{{ \App\Models\JobPosition::where('status','open')->count() }}</div>
-                    <div class="kpi-lbl">Lowongan</div>
+                    <div class="kpi-lbl"><span class="lang-id">Lowongan</span><span class="lang-en">Jobs</span></div>
                 </div>
             </div>
         </div>
@@ -412,10 +437,10 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
                     <div class="fc-head">
                         <div>
                             <div class="fc-step">Step 01 / 04</div>
-                            <div class="fc-title">Upload KTP</div>
-                            <div class="fc-sub">OCR akan mengisi data otomatis</div>
+                            <div class="fc-title"><span class="lang-id">Upload KTP</span><span class="lang-en">Upload ID Card</span></div>
+                            <div class="fc-sub"><span class="lang-id">OCR akan mengisi data otomatis</span><span class="lang-en">OCR will fill data automatically</span></div>
                         </div>
-                        <a href="{{ route('login') }}" class="login-link">Masuk <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+                        <a href="{{ route('login') }}" class="login-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span> <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
                     </div>
 
                     <div class="kzone" id="ktpZone" onclick="document.getElementById('ktpInput').click()">
@@ -475,10 +500,10 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
                     <div class="fc-head">
                         <div>
                             <div class="fc-step">Step 02 / 04</div>
-                            <div class="fc-title">Data Pribadi</div>
-                            <div class="fc-sub">Lengkapi informasi sesuai KTP</div>
+                            <div class="fc-title"><span class="lang-id">Data Pribadi</span><span class="lang-en">Personal Information</span></div>
+                            <div class="fc-sub"><span class="lang-id">Lengkapi informasi sesuai KTP</span><span class="lang-en">Fill in details matching your ID</span></div>
                         </div>
-                        <a href="{{ route('login') }}" class="login-link">Masuk <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+                        <a href="{{ route('login') }}" class="login-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span> <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
                     </div>
                     <div class="row2">
                         <div class="field">
@@ -532,10 +557,10 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
                     <div class="fc-head">
                         <div>
                             <div class="fc-step">Step 03 / 04</div>
-                            <div class="fc-title">Verifikasi Email</div>
-                            <div class="fc-sub">Konfirmasi identitas dengan OTP</div>
+                            <div class="fc-title"><span class="lang-id">Verifikasi Email</span><span class="lang-en">Email Verification</span></div>
+                            <div class="fc-sub"><span class="lang-id">Konfirmasi identitas dengan OTP</span><span class="lang-en">Confirm identity via OTP</span></div>
                         </div>
-                        <a href="{{ route('login') }}" class="login-link">Masuk <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+                        <a href="{{ route('login') }}" class="login-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span> <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
                     </div>
                     <div class="field">
                         <div class="field-row"><label>Email <span class="req">*</span></label><span class="hint">Untuk kode OTP</span></div>
@@ -591,10 +616,10 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
                     <div class="fc-head">
                         <div>
                             <div class="fc-step">Step 04 / 04</div>
-                            <div class="fc-title">Keamanan Akun</div>
-                            <div class="fc-sub">Buat password yang kuat</div>
+                            <div class="fc-title"><span class="lang-id">Keamanan Akun</span><span class="lang-en">Account Security</span></div>
+                            <div class="fc-sub"><span class="lang-id">Buat password yang kuat</span><span class="lang-en">Create a strong password</span></div>
                         </div>
-                        <a href="{{ route('login') }}" class="login-link">Masuk <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+                        <a href="{{ route('login') }}" class="login-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span> <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M5 3l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
                     </div>
                     <div class="field">
                         <div class="field-row"><label>Password <span class="req">*</span></label><span class="hint">Min. 8 karakter</span></div>
@@ -631,6 +656,26 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
 </div>
 
 <script>
+// ── Language toggle (ID ↔ EN) — share key 'bonecom_lang' dengan landing/login ──
+(function() {
+  const inputs = document.querySelectorAll('[data-ph-id]');
+  const setLang = (lang) => {
+    document.body.classList.toggle('lang-mode-en', lang === 'en');
+    document.documentElement.lang = lang;
+    inputs.forEach(el => { el.placeholder = lang === 'en' ? el.dataset.phEn : el.dataset.phId; });
+    try { localStorage.setItem('bonecom_lang', lang); } catch(e){}
+  };
+  let saved = 'id';
+  try { saved = localStorage.getItem('bonecom_lang') || 'id'; } catch(e){}
+  setLang(saved);
+  const toggleBtn = document.getElementById('langToggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setLang(document.body.classList.contains('lang-mode-en') ? 'id' : 'en');
+    });
+  }
+})();
+
 const CSRF = document.querySelector('meta[name="csrf-token"]').content;
 let cur = 1, nikValid = false, otpVerified = false;
 
