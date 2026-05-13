@@ -167,9 +167,9 @@ class OCRService
         }
 
         $text = $response->json('responses.0.fullTextAnnotation.text');
-        if (config('app.debug')) {
-            Log::info('OCR Google Vision output', ['text' => mb_substr($text ?? '', 0, 500)]);
-        }
+        // Always log raw OCR output (truncated) untuk debugging parser.
+        // Vision API berbayar, jadi tiap call layak di-trace.
+        Log::info('OCR Google Vision raw output', ['text' => mb_substr($text ?? '', 0, 1000)]);
         return [$text ?? '', !empty($text)];
     }
 
@@ -206,13 +206,23 @@ class OCRService
             'kota'        => '/\b(KOTA|KABUPATEN|KAB)\b/i',
         ];
 
+        // Helper: cek apakah suatu baris adalah label KTP (bukan value)
+        $isLabelLine = function(string $line) use ($labelPatterns): bool {
+            foreach ($labelPatterns as $pat) {
+                if (preg_match($pat, $line)) return true;
+            }
+            return false;
+        };
+
         // Helper: ambil value setelah label (dipisah ":" atau spasi),
-        // kalau kosong fallback ke baris berikutnya
-        $valueAfterLabel = function(string $line, string $labelPattern, ?string $nextLine = null): string {
+        // kalau kosong fallback ke baris berikutnya — tapi SKIP kalau next line adalah label lain
+        // (Google Vision sering output semua label dulu, baru semua value, atau campur)
+        $valueAfterLabel = function(string $line, string $labelPattern, ?string $nextLine = null) use ($isLabelLine): string {
             $value = preg_replace($labelPattern, '', $line, 1);
             $value = ltrim($value, ": \t-.\u{00A0}");
             if ($value === '' && $nextLine !== null) {
-                // Pastikan baris next bukan label lain
+                // Jangan ambil kalau next line ternyata label lain (mis: "Nama\nTempat/Tgl Lahir")
+                if ($isLabelLine($nextLine)) return '';
                 return trim($nextLine);
             }
             return trim($value);
@@ -222,9 +232,26 @@ class OCRService
         foreach ($lines as $i => $line) {
             $next = $lines[$i + 1] ?? null;
 
-            // NIK — selalu cari 16 digit angka di mana saja
-            if (!$result['nik'] && preg_match('/\b(\d{16})\b/', $line, $m)) {
-                $result['nik'] = $m[1];
+            // NIK — coba 3 strategi:
+            // (a) 16 digit berurutan langsung di line
+            // (b) line punya label NIK → strip non-digit, cari 16 digit
+            // (c) line setelah label NIK punya 16 digit (Google Vision sering pisah baris)
+            if (!$result['nik']) {
+                if (preg_match('/\b(\d{16})\b/', $line, $m)) {
+                    $result['nik'] = $m[1];
+                } elseif (preg_match($labelPatterns['nik'], $line)) {
+                    // Strip non-digit dari line ini, mungkin "NIK 3317 0128 0218 0001"
+                    $stripped = preg_replace('/[^\d]/', '', $line);
+                    if (preg_match('/(\d{16})/', $stripped, $m)) {
+                        $result['nik'] = $m[1];
+                    } elseif ($next !== null) {
+                        // Atau NIK ada di baris berikutnya
+                        $strippedNext = preg_replace('/[^\d]/', '', $next);
+                        if (preg_match('/(\d{16})/', $strippedNext, $m)) {
+                            $result['nik'] = $m[1];
+                        }
+                    }
+                }
             }
 
             // Nama
@@ -271,11 +298,18 @@ class OCRService
             }
         }
 
-        // ── PASS 2: heuristic (kalau nama masih kosong, scan visual) ─
-        // KTP Indonesia: nama biasanya muncul di baris yang isinya HURUF KAPITAL,
-        // tidak mengandung label lain, panjang 4-60 char, dan posisinya di-tengah header.
+        // ── PASS 2: heuristic — scan untuk baris yang kemungkinan adalah nama
+        // KTP Indonesia: nama selalu HURUF KAPITAL, 4-60 char, tidak ada label, tidak ada angka.
+        // (Position check dihapus — Google Vision kadang output semua label dulu baru semua value)
         if (!$result['name']) {
-            $skipPatterns = ['provinsi','kota','kabupaten','kartu tanda penduduk','republik indonesia','ktp'];
+            $skipPatterns = [
+                'provinsi','propinsi','kota','kabupaten','kartu tanda penduduk','republik indonesia',
+                'ktp','islam','kristen','katolik','hindu','buddha','konghucu','protestan',
+                'laki-laki','perempuan','wni','wna','kawin','belum kawin','cerai',
+                'pegawai','wiraswasta','karyawan','pelajar','mahasiswa','pensiunan',
+                'seumur hidup','tidak ada','-','jepara','bandung','jakarta','surabaya',
+            ];
+            $candidateLines = [];
             foreach ($lines as $i => $line) {
                 $upper = mb_strtoupper($line);
                 $clean = trim(preg_replace('/[^A-Z\s\-\.\']/', '', $upper));
@@ -284,18 +318,23 @@ class OCRService
                 $isLabel = false;
                 foreach ($labelPatterns as $pat) if (preg_match($pat, $line)) { $isLabel = true; break; }
                 if ($isLabel) continue;
-                // Skip kalau persis header KTP
-                foreach ($skipPatterns as $sk) if (stripos($line, $sk) !== false) { $isLabel = true; break; }
-                if ($isLabel) continue;
+                // Skip kalau persis header/footer KTP atau value umum yang bukan nama
+                $isSkip = false;
+                foreach ($skipPatterns as $sk) if (stripos($clean, $sk) !== false) { $isSkip = true; break; }
+                if ($isSkip) continue;
                 // Skip kalau lebih banyak angka dari huruf
                 if (preg_match_all('/\d/', $line) > preg_match_all('/[A-Za-z]/', $line)) continue;
-                // Posisi: nama di KTP biasanya di 1/3 atas dokumen → cek posisi line
-                if ($i < $n * 0.6) {
-                    $candidate = $this->cleanName($clean);
-                    if ($candidate !== '') {
-                        $result['name'] = $candidate;
-                        break;
-                    }
+                // Skip kalau cuma 1 kata (nama umumnya 2+ kata, kecuali single name)
+                $wordCount = count(array_filter(explode(' ', $clean), fn($w) => mb_strlen($w) >= 2));
+                $candidateLines[] = ['line' => $line, 'clean' => $clean, 'index' => $i, 'words' => $wordCount];
+            }
+            // Pilih kandidat terbaik: lebih banyak kata = lebih mungkin nama
+            usort($candidateLines, fn($a, $b) => $b['words'] - $a['words']);
+            foreach ($candidateLines as $cand) {
+                $candidate = $this->cleanName($cand['clean']);
+                if ($candidate !== '') {
+                    $result['name'] = $candidate;
+                    break;
                 }
             }
         }
