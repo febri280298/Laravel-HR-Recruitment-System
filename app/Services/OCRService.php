@@ -8,34 +8,73 @@ use Illuminate\Support\Facades\Log;
 class OCRService
 {
     protected string $engine;
+    protected ?string $googleApiKey;
 
     public function __construct()
     {
-        $this->engine = config('app.ocr_engine', env('OCR_ENGINE', 'tesseract'));
+        // Prioritas: admin UI (system_settings) → .env → default
+        // Admin bisa ganti engine + API key tanpa edit .env.
+        $this->engine = $this->resolveSetting('ocr_engine', 'OCR_ENGINE', 'tesseract');
+        $this->googleApiKey = $this->resolveSetting('google_vision_key', 'GOOGLE_VISION_API_KEY', null) ?: null;
+    }
+
+    protected function resolveSetting(string $dbKey, string $envKey, $default)
+    {
+        try {
+            $val = \App\Models\SystemSetting::get($dbKey);
+            if ($val !== null && $val !== '') return $val;
+        } catch (\Throwable $e) {
+            // DB unavailable — fall through to env
+        }
+        return env($envKey, $default);
     }
 
     public function processKTP(string $imagePath): array
     {
         try {
-            $text = $this->engine === 'google_vision'
+            [$text, $sourceOk] = $this->engine === 'google_vision'
                 ? $this->googleVisionOCR($imagePath)
                 : $this->tesseractOCR($imagePath);
 
-            return $this->parseKTPText($text);
+            if (!$sourceOk) {
+                return $this->emptyResult('OCR gagal — engine "' . $this->engine . '" tidak bisa membaca gambar. Isi data manual.');
+            }
+            $parsed = $this->parseKTPText($text);
+            $parsed['success'] = !empty($parsed['nik']) || !empty($parsed['name']);
+            if (!$parsed['success']) {
+                $parsed['error'] = 'OCR berjalan tapi tidak menemukan field KTP. Coba foto lebih jelas atau isi manual.';
+            }
+            return $parsed;
         } catch (\Exception $e) {
             Log::error('OCR Error: ' . $e->getMessage());
-            return $this->getDemoData();
+            return $this->emptyResult('OCR error: ' . $e->getMessage());
         }
     }
 
-    protected function tesseractOCR(string $imagePath): string
+    /**
+     * Hasil kosong untuk failure mode — frontend bisa minta user isi manual,
+     * bukan menampilkan demo data BUDI SANTOSO yang menyesatkan.
+     */
+    protected function emptyResult(string $errorMsg): array
+    {
+        return [
+            'nik' => '', 'name' => '', 'birth_place' => '', 'birth_date' => '',
+            'address' => '', 'gender' => '', 'religion' => '', 'raw_text' => '',
+            'success' => false, 'error' => $errorMsg,
+        ];
+    }
+
+    /**
+     * @return array{0:string,1:bool} [raw_text, success_flag]
+     */
+    protected function tesseractOCR(string $imagePath): array
     {
         $tesseractPath = env('TESSERACT_PATH', '/usr/bin/tesseract');
         $fullPath = storage_path('app/public/' . $imagePath);
 
         if (!file_exists($fullPath)) {
             Log::warning('OCR: image file not found', ['path' => $fullPath]);
-            return $this->getDemoKTPText();
+            return ['', false];
         }
 
         // Validasi path tesseract — kalau gak exist, kasih hint jelas, jangan diam-diam fallback
@@ -43,9 +82,9 @@ class OCRService
         if (!file_exists($tesseractPath) && !str_starts_with($tesseractPath, '/usr/')) {
             Log::error('OCR: tesseract binary tidak ditemukan', [
                 'configured_path' => $tesseractPath,
-                'hint' => 'Install Tesseract Windows + set TESSERACT_PATH di .env',
+                'hint' => 'Install Tesseract Windows + set TESSERACT_PATH di .env, atau ganti engine ke google_vision di Admin Settings',
             ]);
-            return $this->getDemoKTPText();
+            return ['', false];
         }
 
         $outputPath = storage_path('app/temp/ocr_' . time() . '_' . random_int(1000, 9999));
@@ -72,7 +111,7 @@ class OCRService
                 $tesseractPath, escapeshellarg($fullPath), escapeshellarg($outputPath));
             exec($cmd2, $output2, $rc2);
             if ($rc2 !== 0 || !file_exists($outputPath . '.txt')) {
-                return $this->getDemoKTPText();
+                return ['', false];
             }
         }
 
@@ -84,28 +123,54 @@ class OCRService
             Log::info('OCR raw output', ['text' => mb_substr($text ?? '', 0, 1000)]);
         }
 
-        return $text ?: $this->getDemoKTPText();
+        return [$text ?: '', !empty($text)];
     }
 
-    protected function googleVisionOCR(string $imagePath): string
+    /**
+     * @return array{0:string,1:bool} [raw_text, success_flag]
+     */
+    protected function googleVisionOCR(string $imagePath): array
     {
-        $apiKey = env('GOOGLE_VISION_API_KEY');
-        if (!$apiKey) return $this->getDemoKTPText();
+        if (!$this->googleApiKey) {
+            Log::warning('OCR: Google Vision API key kosong. Set di Admin Settings (google_vision_key) atau .env (GOOGLE_VISION_API_KEY).');
+            return ['', false];
+        }
 
         $fullPath = storage_path('app/public/' . $imagePath);
-        if (!file_exists($fullPath)) return $this->getDemoKTPText();
+        if (!file_exists($fullPath)) {
+            Log::warning('OCR: image file not found', ['path' => $fullPath]);
+            return ['', false];
+        }
 
         $imageData = base64_encode(file_get_contents($fullPath));
 
-        $response = Http::post("https://vision.googleapis.com/v1/images:annotate?key={$apiKey}", [
-            'requests' => [[
-                'image' => ['content' => $imageData],
-                'features' => [['type' => 'TEXT_DETECTION', 'maxResults' => 1]],
-                'imageContext' => ['languageHints' => ['id']]
-            ]]
-        ]);
+        try {
+            $response = Http::timeout(15)->post(
+                "https://vision.googleapis.com/v1/images:annotate?key={$this->googleApiKey}",
+                ['requests' => [[
+                    'image' => ['content' => $imageData],
+                    'features' => [['type' => 'TEXT_DETECTION', 'maxResults' => 1]],
+                    'imageContext' => ['languageHints' => ['id']]
+                ]]]
+            );
+        } catch (\Throwable $e) {
+            Log::error('OCR: Google Vision request gagal', ['err' => $e->getMessage()]);
+            return ['', false];
+        }
 
-        return $response->json('responses.0.fullTextAnnotation.text') ?? $this->getDemoKTPText();
+        if (!$response->successful()) {
+            Log::error('OCR: Google Vision response error', [
+                'status' => $response->status(),
+                'body'   => mb_substr($response->body(), 0, 500),
+            ]);
+            return ['', false];
+        }
+
+        $text = $response->json('responses.0.fullTextAnnotation.text');
+        if (config('app.debug')) {
+            Log::info('OCR Google Vision output', ['text' => mb_substr($text ?? '', 0, 500)]);
+        }
+        return [$text ?? '', !empty($text)];
     }
 
     protected function parseKTPText(string $text): array
@@ -281,21 +346,4 @@ class OCRService
         return null;
     }
 
-    protected function getDemoKTPText(): string
-    {
-        return "PROVINSI JAWA BARAT\nKOTA BANDUNG\nKARTU TANDA PENDUDUK\nNIK : 3273010101850001\nNama : BUDI SANTOSO\nTempat/Tgl Lahir : BANDUNG, 01-01-1985\nJenis Kelamin : LAKI-LAKI\nAlamat : JL. MERDEKA NO. 1 RT 001/001\nAgama : ISLAM\nStatus Perkawinan : BELUM KAWIN";
-    }
-
-    protected function getDemoData(): array
-    {
-        return [
-            'nik' => '3273010101850001',
-            'name' => 'BUDI SANTOSO',
-            'birth_place' => 'BANDUNG',
-            'birth_date' => '1985-01-01',
-            'address' => 'JL. MERDEKA NO. 1',
-            'gender' => 'male',
-            'raw_text' => '',
-        ];
-    }
 }

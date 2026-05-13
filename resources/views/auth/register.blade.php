@@ -429,6 +429,10 @@ textarea.input{resize:none;line-height:1.6;padding-left:14px;}
                             <img id="ktp-prev" class="ktp-preview" src="" alt="">
                             <div id="ocr-load" style="display:none;margin-top:8px;font-size:12px;color:var(--muted);"><span class="spin"></span> Membaca KTP...</div>
                             <div id="ocr-ok" class="ocr-ok">✓ Data KTP berhasil dibaca otomatis!</div>
+                            <div id="ocr-err" style="display:none;margin-top:8px;padding:8px 12px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;font-size:12px;color:#92400E;line-height:1.4;">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                <span id="ocr-err-msg">OCR tidak bisa membaca KTP. Silakan isi data manual di bawah.</span>
+                            </div>
                         </div>
                     </div>
                     <input type="file" id="ktpInput" name="ktp_image" accept="image/*" style="display:none;">
@@ -693,18 +697,30 @@ document.getElementById('ktpInput').addEventListener('change', function() {
     reader.readAsDataURL(file);
     const fd = new FormData(); fd.append('ktp_image', file); fd.append('_token', CSRF);
     document.getElementById('ocr-load').style.display = 'block';
+    document.getElementById('ocr-ok').style.display  = 'none';
+    document.getElementById('ocr-err').style.display = 'none';
     fetch('/ocr/process', {method:'POST', body:fd}).then(r => r.json()).then(d => {
         document.getElementById('ocr-load').style.display = 'none';
-        if (d.nik) {
-            document.getElementById('nik').value = d.nik || '';
-            document.getElementById('fname').value = d.name || '';
+        // OCR sukses → success flag true ATAU minimal NIK terbaca
+        if (d.success === true || (d.success === undefined && d.nik)) {
+            document.getElementById('nik').value    = d.nik || '';
+            document.getElementById('fname').value  = d.name || '';
             document.getElementById('bplace').value = d.birth_place || '';
-            document.getElementById('bdate').value = d.birth_date || '';
-            document.getElementById('addr').value = d.address || '';
+            document.getElementById('bdate').value  = d.birth_date || '';
+            document.getElementById('addr').value   = d.address || '';
             document.getElementById('ocr-ok').style.display = 'block';
             document.getElementById('nik').dispatchEvent(new Event('input'));
+        } else {
+            // OCR gagal → tampilkan pesan, jangan auto-fill apa-apa
+            const msg = d.error || 'OCR tidak bisa membaca KTP. Silakan isi data manual di bawah.';
+            document.getElementById('ocr-err-msg').textContent = msg;
+            document.getElementById('ocr-err').style.display = 'block';
         }
-    }).catch(() => { document.getElementById('ocr-load').style.display = 'none'; });
+    }).catch(err => {
+        document.getElementById('ocr-load').style.display = 'none';
+        document.getElementById('ocr-err-msg').textContent = 'Gagal hubungi server OCR. Isi data manual di bawah.';
+        document.getElementById('ocr-err').style.display = 'block';
+    });
 });
 
 // Drag & drop
