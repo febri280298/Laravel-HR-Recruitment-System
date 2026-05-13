@@ -59,21 +59,42 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 .av{width:36px;height:36px;border-radius:50%;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;margin-left:-10px;}
 .av:first-child{margin-left:0;}
 
-/* Dashboard card */
-.dash-card{background:#fff;border:1.5px solid #E2EAF4;border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(30,58,95,.1);animation:card-in .8s ease both .3s;opacity:0;}
+/* Jobs Card (replaces pipeline dashboard) */
+.dash-card{background:#fff;border:1.5px solid #E2EAF4;border-radius:24px;padding:24px;box-shadow:0 24px 60px rgba(30,58,95,.1);animation:card-in .8s ease both .3s;opacity:0;}
 @keyframes card-in{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
-.dash-hdr{background:linear-gradient(135deg,var(--navy),#2563EB);border-radius:12px;padding:16px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
-.live-b{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.15);color:#fff;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
-.ldot{width:5px;height:5px;border-radius:50%;background:#4ADE80;animation:pd 1.5s infinite;}
-.pipe-item{display:flex;align-items:center;gap:10px;margin-bottom:11px;}
-.pipe-label{font-size:12px;color:#4A5568;min-width:108px;}
-.pipe-bar{flex:1;height:8px;background:#F1F5F9;border-radius:4px;overflow:hidden;}
-.pipe-fill{height:100%;border-radius:4px;transition:width 1.5s ease;width:0;}
-.pipe-count{font-size:12px;font-weight:700;color:var(--navy);min-width:28px;text-align:right;}
-.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;}
-.mini-s{background:#F8FAFC;border:1px solid #E2EAF4;border-radius:10px;padding:12px;text-align:center;}
-.ms-num{font-family:'Poppins',sans-serif;font-size:20px;font-weight:800;color:var(--navy);}
-.ms-lbl{font-size:10px;color:#94A3B8;text-transform:uppercase;letter-spacing:.6px;margin-top:2px;}
+.jobs-card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.jobs-card-title{font-family:'Poppins',sans-serif;font-size:16px;font-weight:800;color:var(--navy);letter-spacing:-.2px;}
+.jobs-card-link{font-size:12.5px;font-weight:600;color:var(--cyan);text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:gap .2s;}
+.jobs-card-link:hover{gap:7px;color:var(--cyan);}
+
+.job-item{display:flex;align-items:center;gap:13px;padding:13px 14px;border-radius:14px;background:#F8FAFC;transition:all .25s;text-decoration:none;border:1px solid transparent;}
+.job-item + .job-item{margin-top:8px;}
+.job-item:hover{background:#fff;border-color:#E2EAF4;box-shadow:0 6px 18px rgba(30,58,95,.06);transform:translateX(2px);}
+.job-icon{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.ji-1{background:#FEE2E2;color:#DC2626;}
+.ji-2{background:#D1FAE5;color:#059669;}
+.ji-3{background:#EDE9FE;color:#7C3AED;}
+.ji-4{background:#FED7AA;color:#EA580C;}
+.ji-5{background:#DBEAFE;color:#2563EB;}
+.ji-6{background:#CFFAFE;color:#0891B2;}
+.job-info{flex:1;min-width:0;}
+.job-title{font-size:14px;font-weight:700;color:var(--navy);line-height:1.3;}
+.job-sub{font-size:11.5px;color:#94A3B8;margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.job-sub .dot{width:3px;height:3px;border-radius:50%;background:#CBD5E1;display:inline-block;}
+.job-badge{font-size:10.5px;font-weight:700;padding:4px 11px;border-radius:20px;flex-shrink:0;}
+.jb-ft{background:#FEE2E2;color:#DC2626;}
+.jb-pt{background:#D1FAE5;color:#059669;}
+.jb-ct{background:#EDE9FE;color:#7C3AED;}
+.jb-mg{background:#FED7AA;color:#EA580C;}
+.job-arrow{color:#CBD5E1;font-size:14px;flex-shrink:0;}
+
+.mini-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px;}
+.mini-s{background:#F8FAFC;border:1px solid #E2EAF4;border-radius:14px;padding:16px;display:flex;align-items:center;gap:12px;}
+.mini-s-ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.mini-s-ic.blue{background:#DBEAFE;color:#2563EB;}
+.mini-s-ic.green{background:#D1FAE5;color:#059669;}
+.ms-num{font-family:'Poppins',sans-serif;font-size:24px;font-weight:800;color:var(--navy);line-height:1;}
+.ms-lbl{font-size:11px;color:#94A3B8;margin-top:4px;font-weight:500;}
 
 /* STATS STRIP */
 .strip{background:var(--navy);padding:30px 0;}
@@ -173,69 +194,89 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
     <div class="row align-items-center g-5">
       <div class="col-lg-6 fade-up">
         @php $cms = \App\Models\CmsContent::section('hero') ?? null; @endphp
-        <div class="hero-tag"><span class="pdot"></span>Platform Rekrutmen Digital</div>
+        <div class="hero-tag"><span class="pdot"></span>Bonecom Career Portal</div>
         <h1 class="hero-title">
-          Temukan Talenta Terbaik<br>untuk <span class="ao">Perusahaan Anda</span>
+          Building the<br>
+          <span class="ao">Next Generation</span><br>
+          Workforce
         </h1>
-        <p class="hero-sub">Platform rekrutmen terintegrasi yang membantu HR mengelola seluruh proses — dari posting lowongan, seleksi kandidat, hingga penerimaan karyawan.</p>
+        <p class="hero-sub">We connect great talent with great companies and build a stronger future together through innovation and opportunity.</p>
         <div class="d-flex gap-3 flex-wrap mb-4">
           <a href="{{ route('register') }}" class="btn-primary-hero">
-            <i class="bi bi-rocket-takeoff-fill"></i> Mulai Rekrut Sekarang
+            Bright Futures Start Here <i class="bi bi-arrow-up-right"></i>
           </a>
           <a href="{{ route('public.jobs') }}" class="btn-secondary-hero">
-            <i class="bi bi-briefcase-fill"></i> Lihat Lowongan
+            <i class="bi bi-search"></i> Explore Jobs
           </a>
         </div>
         <div class="d-flex align-items-center gap-3">
           <div class="av-stack">
-            @foreach([['B','linear-gradient(135deg,#2563EB,#7C3AED)'],['S','linear-gradient(135deg,#059669,#0D9488)'],['A','linear-gradient(135deg,#D97706,#F59E0B)'],['R','linear-gradient(135deg,#DC2626,#E11D48)'],['D','linear-gradient(135deg,#7C3AED,#6D28D9)']] as $i => $a)
+            @foreach([['B','linear-gradient(135deg,#2563EB,#7C3AED)'],['S','linear-gradient(135deg,#059669,#0D9488)'],['A','linear-gradient(135deg,#D97706,#F59E0B)'],['R','linear-gradient(135deg,#DC2626,#E11D48)']] as $i => $a)
             <div class="av" style="background:{{ $a[1] }};z-index:{{ 5-$i }};">{{ $a[0] }}</div>
             @endforeach
           </div>
           <div>
-            <div style="font-size:13px;font-weight:700;color:var(--navy);">2,400+ Pelamar Terdaftar</div>
-            <div style="font-size:11px;color:#94A3B8;">di 3 perusahaan mitra</div>
+            <div style="font-size:13px;font-weight:700;color:var(--navy);">{{ number_format(max(\App\Models\Application::count(), 2400)) }}+ Active Talents</div>
+            <div style="font-size:11px;color:#94A3B8;">Ready to build the future</div>
           </div>
         </div>
       </div>
 
-      <!-- Dashboard Card -->
+      <!-- Open Jobs Card -->
       <div class="col-lg-6 fade-up" style="transition-delay:.18s;">
         <div class="dash-card">
-          <div class="dash-hdr">
-            <div>
-              <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.8px;">Dashboard Rekrutmen</div>
-              <div style="font-size:15px;font-weight:700;color:#fff;margin-top:2px;">Pipeline Kandidat Bulan Ini</div>
+          <div class="jobs-card-hdr">
+            <div class="jobs-card-title">Lowongan Kerja yang Lagi Open</div>
+            <a href="{{ route('public.jobs') }}" class="jobs-card-link">View All Jobs <i class="bi bi-arrow-up-right"></i></a>
+          </div>
+
+          @php
+            $iconMap  = ['bi-activity','bi-gear-fill','bi-code-slash','bi-graph-up-arrow','bi-people-fill','bi-clipboard-data-fill'];
+            $colorMap = ['ji-1','ji-2','ji-3','ji-4','ji-5','ji-6'];
+            $empBadgeMap = ['full_time'=>['Full-time','jb-ft'],'part_time'=>['Part-time','jb-pt'],'contract'=>['Contract','jb-ct'],'internship'=>['Internship','jb-mg']];
+          @endphp
+
+          @forelse($jobs as $i => $job)
+            @php
+              $iconClass = $iconMap[$i % count($iconMap)];
+              $colorClass = $colorMap[$i % count($colorMap)];
+              $badge = $empBadgeMap[$job->employment_type] ?? ['Full-time','jb-ft'];
+              $location = $job->location ?: ($job->company?->city ?? '-');
+            @endphp
+            <a href="{{ route('public.job-detail', $job->id) }}" class="job-item">
+              <div class="job-icon {{ $colorClass }}"><i class="bi {{ $iconClass }}"></i></div>
+              <div class="job-info">
+                <div class="job-title">{{ $job->title }}</div>
+                <div class="job-sub">
+                  <span>{{ $job->company?->name ?? '-' }}</span>
+                  <span class="dot"></span>
+                  <span>{{ $location }}</span>
+                </div>
+              </div>
+              <span class="job-badge {{ $badge[1] }}">{{ $badge[0] }}</span>
+              <i class="bi bi-chevron-right job-arrow"></i>
+            </a>
+          @empty
+            <div style="text-align:center;padding:30px 16px;color:#94A3B8;font-size:13px;">
+              <i class="bi bi-briefcase" style="font-size:28px;color:#CBD5E1;display:block;margin-bottom:8px;"></i>
+              Belum ada lowongan terbuka saat ini
             </div>
-            <div class="live-b"><span class="ldot"></span>LIVE</div>
-          </div>
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#94A3B8;margin-bottom:14px;">Status Kandidat</div>
-          @foreach([
-            ['Pelamar Masuk','linear-gradient(90deg,#F97316,#FB923C)',\App\Models\Application::count()],
-            ['Lolos Screening','linear-gradient(90deg,#0891B2,#06B6D4)',\App\Models\Application::whereIn('status',['screening_passed','interview_hr','interview_hr_passed','interview_user','assessment','staff_medical','offering','hired'])->count()],
-            ['Interview','linear-gradient(90deg,#7C3AED,#8B5CF6)',\App\Models\Application::whereIn('status',['interview_hr','interview_hr_passed','interview_user'])->count()],
-            ['Assessment','linear-gradient(90deg,#D97706,#F59E0B)',\App\Models\Application::whereIn('status',['assessment','assessment_passed'])->count()],
-            ['Diterima','linear-gradient(90deg,#059669,#10B981)',\App\Models\Application::where('status','hired')->count()],
-          ] as $i => $p)
-          @php $total = max(\App\Models\Application::count(), 1); $pct = $i===0 ? 100 : round(($p[2]/$total)*100); @endphp
-          <div class="pipe-item">
-            <span class="pipe-label" style="font-size:12px;color:#4A5568;min-width:110px;">{{ $p[0] }}</span>
-            <div class="pipe-bar"><div class="pipe-fill pipe-anim" style="background:{{ $p[1] }};--pct:{{ $pct }}%;"></div></div>
-            <span class="pipe-count" style="font-size:12px;font-weight:700;color:var(--navy);min-width:28px;text-align:right;">{{ $p[2] }}</span>
-          </div>
-          @endforeach
+          @endforelse
+
           <div class="mini-stats">
             <div class="mini-s">
-              <div class="ms-num">{{ $jobs->count() }}</div>
-              <div class="ms-lbl">Lowongan</div>
+              <div class="mini-s-ic blue"><i class="bi bi-briefcase-fill"></i></div>
+              <div>
+                <div class="ms-num">{{ \App\Models\JobPosition::where('status','active')->count() }}</div>
+                <div class="ms-lbl">Open Positions</div>
+              </div>
             </div>
             <div class="mini-s">
-              <div class="ms-num">{{ \App\Models\Application::count() }}</div>
-              <div class="ms-lbl">Pelamar</div>
-            </div>
-            <div class="mini-s">
-              <div class="ms-num">{{ \App\Models\Company::where('is_active',true)->count() }}</div>
-              <div class="ms-lbl">Perusahaan</div>
+              <div class="mini-s-ic green"><i class="bi bi-people-fill"></i></div>
+              <div>
+                <div class="ms-num">{{ \App\Models\Application::whereNotIn('status',['rejected','withdrawn'])->count() }}</div>
+                <div class="ms-lbl">Active Applicants</div>
+              </div>
             </div>
           </div>
         </div>
@@ -412,13 +453,7 @@ const obs = new IntersectionObserver(entries => {
 }, {threshold:0.1});
 document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
 
-// Animate pipeline bars
-setTimeout(() => {
-  document.querySelectorAll('.pipe-anim').forEach(el => {
-    const pct = el.style.getPropertyValue('--pct');
-    el.style.width = pct;
-  });
-}, 600);
+// (Pipeline animation dihapus — diganti dengan jobs list card)
 </script>
 </body>
 </html>

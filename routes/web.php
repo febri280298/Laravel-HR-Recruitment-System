@@ -121,7 +121,7 @@ Route::post('/settings/2fa/toggle', [AuthController::class, 'toggle2FA'])
 // PUBLIC ROUTES
 // ============================================================
 Route::get('/', function () {
-    $jobs = \App\Models\JobPosition::active()->with(['department','category'])->latest()->take(6)->get();
+    $jobs = \App\Models\JobPosition::active()->with(['department','category','company'])->latest()->take(5)->get();
     return view('public.landing', compact('jobs'));
 })->name('home');
 
