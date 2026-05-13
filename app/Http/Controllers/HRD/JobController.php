@@ -33,18 +33,12 @@ class JobController extends Controller
         if ($request->filled('position_type')) $query->where('position_type', $request->position_type);
         if ($request->filled('company_id'))    $query->where('company_id',    $request->company_id);
 
-        // ── Sort ──
-        match($request->get('sort','latest')) {
-            'title_asc'    => $query->orderBy('title','asc'),
-            'title_desc'   => $query->orderBy('title','desc'),
-            'pelamar_desc' => $query->orderByDesc('applications_count'),
-            'pelamar_asc'  => $query->orderBy('applications_count','asc'),
-            'deadline_asc' => $query->orderBy('close_date','asc'),
-            'deadline_desc'=> $query->orderByDesc('close_date'),
-            default        => $query->latest(),
-        };
+        // ── Sort default — AG Grid handle sort client-side, jadi ini cuma initial order ──
+        $query->latest();
 
-        $jobs        = $query->paginate(15)->withQueryString();
+        // AG Grid handle pagination client-side. Volume normal lowongan <500 → get() aman.
+        // Filter URL (search/status/dept) tetap di-honor untuk back-compat & deep linking.
+        $jobs        = $query->get();
         $departments = Department::active()->get();
         $categories  = JobCategory::all();
         $companies   = Company::where('is_active', true)->orderBy('code')->get();

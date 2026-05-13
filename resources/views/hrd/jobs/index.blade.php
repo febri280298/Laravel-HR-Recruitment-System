@@ -2,6 +2,44 @@
 @section('title','Kelola Lowongan')
 @section('page-title','Kelola Lowongan Kerja')
 
+@php
+    $companyColors = ['BTC'=>['#1D4ED8','#DBEAFE'],'BTP'=>['#059669','#D1FAE5'],'RIM'=>['#7C3AED','#EDE9FE'],'BTI'=>['#EA580C','#FED7AA'],'BMI'=>['#0891B2','#CFFAFE'],'BMS'=>['#DB2777','#FCE7F3']];
+    $jobsGridData = $jobs->map(function($job) use ($companyColors) {
+        $coCode = $job->company?->code;
+        $coCol  = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        $daysLeft = $job->close_date ? (int) now()->diffInDays($job->close_date, false) : null;
+        $empLabels = ['full_time'=>'Full Time','part_time'=>'Part Time','contract'=>'Kontrak','internship'=>'Magang'];
+        return [
+            'id'              => $job->id,
+            'title'           => $job->title,
+            'code'            => $job->code,
+            'department_id'   => $job->department_id,
+            'department_name' => $job->department->name ?? '-',
+            'category_id'     => $job->category_id,
+            'company_id'      => $job->company_id,
+            'company_code'    => $coCode,
+            'company_fg'      => $coCol[0],
+            'company_bg'      => $coCol[1],
+            'company_name'    => $job->company?->name ?? '',
+            'position_type'   => $job->position_type ?? 'non_staff',
+            'employment_type' => $job->employment_type,
+            'emp_label'       => $empLabels[$job->employment_type] ?? ucfirst((string) $job->employment_type),
+            'work_type'       => $job->work_type,
+            'quota'           => (int) ($job->quota ?? 0),
+            'location'        => $job->location ?? '',
+            'salary_min'      => $job->salary_min,
+            'salary_max'      => $job->salary_max,
+            'applications'    => (int) ($job->applications_count ?? 0),
+            'close_date_iso'  => $job->close_date?->format('Y-m-d'),
+            'close_date_fmt'  => $job->close_date?->format('d M Y'),
+            'open_date'       => $job->open_date?->format('Y-m-d'),
+            'days_left'       => $daysLeft,
+            'status'          => $job->status,
+            'description'     => $job->description ?? '',
+        ];
+    })->values();
+@endphp
+
 @section('content')
 
 <style>
@@ -66,7 +104,7 @@
         ['pelamar', 'bi-people-fill',      '#3B82F6','#2563EB', 'Total Pelamar',  $statsData['pelamar']],
     ] as [$key,$icon,$c1,$c2,$label,$val])
     <div class="col-6 col-md-3">
-        <div class="stat-card" style="cursor:pointer;" onclick="@if($key!='pelamar') setFilter('status','{{ $key=='total'?'':$key }}') @endif">
+        <div class="stat-card" style="cursor:pointer;" onclick="@if($key!='pelamar') jobsFilterStatus('{{ $key=='total'?'':$key }}') @endif">
             <div class="stat-icon" style="background:linear-gradient(135deg,{{ $c1 }},{{ $c2 }});">
                 <i class="bi {{ $icon }}" style="color:#fff;"></i>
             </div>
@@ -79,118 +117,33 @@
     @endforeach
 </div>
 
-{{-- ── Filter Bar ── --}}
-<form method="GET" action="{{ route('hrd.jobs') }}" id="filterForm">
-<div class="filter-bar">
-    <div class="row g-2 align-items-center">
-
-        {{-- Search --}}
-        <div class="col-md-4">
-            <div style="position:relative;">
-                <i class="bi bi-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:13px;"></i>
-                <input type="text" name="search" class="search-input" placeholder="Cari posisi, kode, lokasi..."
-                    value="{{ request('search') }}" autocomplete="off">
-            </div>
-        </div>
-
-        {{-- Filter Status --}}
-        <div class="col-md-2">
-            <select name="status" class="filter-select w-100" onchange="this.form.submit()">
-                <option value="">Semua Status</option>
-                @foreach(['active'=>'Active','draft'=>'Draft','closed'=>'Closed','paused'=>'Paused'] as $val=>$lbl)
-                <option value="{{ $val }}" @selected(request('status')===$val)>{{ $lbl }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        {{-- Filter Departemen --}}
-        <div class="col-md-2">
-            <select name="department_id" class="filter-select w-100" onchange="this.form.submit()">
-                <option value="">Semua Dept.</option>
-                @foreach($departments as $d)
-                <option value="{{ $d->id }}" @selected(request('department_id')==$d->id)>{{ $d->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        {{-- Filter Tipe Posisi --}}
-        <div class="col-md-2">
-            <select name="position_type" class="filter-select w-100" onchange="this.form.submit()">
-                <option value="">Semua Tipe</option>
-                <option value="non_staff" @selected(request('position_type')==='non_staff')>👷 Non-Staff</option>
-                <option value="staff"     @selected(request('position_type')==='staff')>💼 Staff</option>
-            </select>
-        </div>
-
-        {{-- Sort --}}
-        <div class="col-md-2">
-            <select name="sort" class="filter-select w-100" onchange="this.form.submit()">
-                <option value="latest"      @selected(request('sort','latest')==='latest')>Terbaru</option>
-                <option value="title_asc"   @selected(request('sort')==='title_asc')>Judul A-Z</option>
-                <option value="title_desc"  @selected(request('sort')==='title_desc')>Judul Z-A</option>
-                <option value="pelamar_desc"@selected(request('sort')==='pelamar_desc')>Pelamar ↓</option>
-                <option value="pelamar_asc" @selected(request('sort')==='pelamar_asc')>Pelamar ↑</option>
-                <option value="deadline_asc"@selected(request('sort')==='deadline_asc')>Deadline Terdekat</option>
-            </select>
-        </div>
-
-        {{-- Tombol Search + Reset + Export --}}
-        <div class="col-12">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <button type="submit"
-                    style="padding:7px 18px;border-radius:9px;border:none;background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
-                    <i class="bi bi-search"></i> Cari
-                </button>
-
-                @if(request()->hasAny(['search','status','department_id','position_type','sort']))
-                <a href="{{ route('hrd.jobs') }}"
-                    style="padding:7px 16px;border-radius:9px;border:1.5px solid #E5E7EB;background:#fff;color:#6B7280;font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:5px;">
-                    <i class="bi bi-x-circle"></i> Reset
-                </a>
-
-                {{-- Active filter badges --}}
-                @if(request('search'))
-                    <span class="filter-active-badge"><i class="bi bi-search"></i> "{{ request('search') }}"</span>
-                @endif
-                @if(request('status'))
-                    <span class="filter-active-badge"><i class="bi bi-circle-fill" style="font-size:7px;"></i> {{ ucfirst(request('status')) }}</span>
-                @endif
-                @if(request('department_id'))
-                    @php $dName = $departments->firstWhere('id',request('department_id'))?->name; @endphp
-                    @if($dName)<span class="filter-active-badge"><i class="bi bi-building"></i> {{ $dName }}</span>@endif
-                @endif
-                @if(request('position_type'))
-                    <span class="filter-active-badge">{{ request('position_type')==='staff'?'💼 Staff':'👷 Non-Staff' }}</span>
-                @endif
-                @endif
-
-                {{-- Export CSV --}}
-                <a href="{{ route('hrd.jobs.export') }}?{{ http_build_query(request()->only(['search','status','department_id','position_type'])) }}"
-                    style="margin-left:auto;padding:7px 16px;border-radius:9px;border:1.5px solid #10B981;color:#10B981;background:#F0FDF4;font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:5px;"
-                    onmouseover="this.style.background='#DCFCE7'" onmouseout="this.style.background='#F0FDF4'">
-                    <i class="bi bi-download"></i> Export CSV
-                </a>
-            </div>
-        </div>
+{{-- ── Quick search & toolbar (replaces server-side filter form) ── --}}
+<div class="filter-bar" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div style="position:relative;flex:1;min-width:240px;">
+        <i class="bi bi-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:13px;"></i>
+        <input id="jobsQuickSearch" type="text" class="search-input" placeholder="Cari posisi, kode, departemen, lokasi..." autocomplete="off">
     </div>
+    <button type="button" id="jobsClearFilters"
+        style="padding:7px 14px;border-radius:9px;border:1.5px solid #E5E7EB;background:#fff;color:#6B7280;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;">
+        <i class="bi bi-x-circle"></i> Reset Filter
+    </button>
+    <button type="button" id="jobsExportCsv"
+        style="padding:7px 14px;border-radius:9px;border:1.5px solid #10B981;color:#10B981;background:#F0FDF4;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;"
+        onmouseover="this.style.background='#DCFCE7'" onmouseout="this.style.background='#F0FDF4'">
+        <i class="bi bi-download"></i> Export CSV
+    </button>
 </div>
-</form>
 
 {{-- ── Main Card ── --}}
 <div class="card" style="border-radius:20px;overflow:hidden;border:1px solid #E8ECEF;box-shadow:0 4px 24px rgba(0,0,0,.06);">
-    <div style="padding:18px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F0F4FF;background:#fff;">
+    <div style="padding:18px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F0F4FF;background:#fff;flex-wrap:wrap;gap:10px;">
         <div style="display:flex;align-items:center;gap:12px;">
             <div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#6366F1,#8B5CF6);display:flex;align-items:center;justify-content:center;">
                 <i class="bi bi-briefcase-fill" style="color:#fff;font-size:17px;"></i>
             </div>
             <div>
                 <div style="font-size:15px;font-weight:800;color:#111827;">Daftar Lowongan</div>
-                <div style="font-size:12px;color:#9CA3AF;">
-                    {{ $jobs->total() }} posisi ditemukan
-                    @if(request()->hasAny(['search','status','department_id','position_type']))
-                    <span style="color:#6366F1;font-weight:600;">(difilter)</span>
-                    @endif
-                </div>
+                <div style="font-size:12px;color:#9CA3AF;"><span id="jobsCountTotal">{{ $jobs->count() }}</span> posisi total · <span id="jobsCountVisible">{{ $jobs->count() }}</span> tampil</div>
             </div>
         </div>
         <button onclick="openCModal('modalTambah')"
@@ -200,143 +153,29 @@
         </button>
     </div>
 
-    <div style="overflow-x:auto;">
-        <table class="jobs-table">
-            <thead>
-                <tr>
-                    <th>Posisi</th>
-                    <th>Departemen</th>
-                    <th>Tipe</th>
-                    <th style="text-align:center;" class="sortable" onclick="setSort('pelamar_desc','pelamar_asc')">
-                        Pelamar <i class="bi bi-arrow-down-up sort-icon {{ in_array(request('sort'),['pelamar_desc','pelamar_asc'])?'active':'' }}"></i>
-                    </th>
-                    <th style="text-align:center;">Kuota</th>
-                    <th class="sortable" onclick="setSort('deadline_asc','deadline_desc')">
-                        Deadline <i class="bi bi-arrow-down-up sort-icon {{ in_array(request('sort'),['deadline_asc','deadline_desc'])?'active':'' }}"></i>
-                    </th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($jobs as $job)
-                @php
-                    $sc = [
-                        'active' =>['bg'=>'#D1FAE5','color'=>'#065F46','dot'=>'#10B981','label'=>'Active'],
-                        'draft'  =>['bg'=>'#F1F5F9','color'=>'#475569','dot'=>'#94A3B8','label'=>'Draft'],
-                        'closed' =>['bg'=>'#FEE2E2','color'=>'#991B1B','dot'=>'#EF4444','label'=>'Closed'],
-                        'paused' =>['bg'=>'#FEF3C7','color'=>'#92400E','dot'=>'#F59E0B','label'=>'Paused'],
-                    ];
-                    $st = $sc[$job->status] ?? $sc['draft'];
-                    $empLabels = ['full_time'=>'Full Time','part_time'=>'Part Time','contract'=>'Kontrak','internship'=>'Magang'];
-                    $daysLeft = $job->close_date ? now()->diffInDays($job->close_date, false) : null;
-                @endphp
-                <tr id="row-{{ $job->id }}">
-                    <td>
-                        <div style="font-size:13.5px;font-weight:700;color:#111827;">{{ $job->title }}</div>
-                        <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
-                            <span style="font-size:11px;color:#9CA3AF;font-family:monospace;background:#F3F4F6;padding:1px 7px;border-radius:5px;">{{ $job->code }}</span>
-                            @include('hrd.nonstaff._company-badge', ['company' => $job->company ?? null])
-                            @if(($job->position_type??'')=='staff')
-                                <span style="font-size:10px;background:#F5F3FF;color:#7C3AED;padding:1px 7px;border-radius:20px;font-weight:700;">💼 Staff</span>
-                            @endif
-                        </div>
-                    </td>
-                    <td style="font-size:13px;color:#374151;font-weight:500;">{{ $job->department->name ?? '-' }}</td>
-                    <td>
-                        <span class="badge-type" style="background:#EEF2FF;color:#4F46E5;">
-                            <i class="bi bi-clock" style="font-size:10px;"></i>
-                            {{ $empLabels[$job->employment_type] ?? ucfirst($job->employment_type) }}
-                        </span>
-                    </td>
-                    <td style="text-align:center;">
-                        @if($job->applications_count > 0)
-                            <span style="font-size:14px;font-weight:800;color:#2563EB;background:#EFF6FF;padding:3px 10px;border-radius:20px;">{{ $job->applications_count }}</span>
-                        @else
-                            <span style="font-size:13px;color:#D1D5DB;font-weight:600;">0</span>
-                        @endif
-                    </td>
-                    <td style="text-align:center;font-size:13px;font-weight:700;color:#374151;">{{ $job->quota }}</td>
-                    <td>
-                        @if($job->close_date)
-                            <div style="font-size:13px;color:#374151;font-weight:500;">{{ $job->close_date->format('d M Y') }}</div>
-                            @if($daysLeft !== null && $daysLeft >= 0 && $daysLeft <= 7)
-                                <div style="font-size:11px;color:#EF4444;font-weight:700;margin-top:2px;">⚡ {{ $daysLeft }}h lagi</div>
-                            @elseif($daysLeft !== null && $daysLeft < 0)
-                                <div style="font-size:11px;color:#9CA3AF;margin-top:2px;">Sudah tutup</div>
-                            @endif
-                        @else
-                            <span style="font-size:12px;color:#D1D5DB;">–</span>
-                        @endif
-                    </td>
-                    <td>
-                        {{-- Toggle Status --}}
-                        <div style="display:flex;align-items:center;gap:6px;">
-                            <span class="badge-status status-badge-{{ $job->id }}"
-                                style="background:{{ $st['bg'] }};color:{{ $st['color'] }};cursor:pointer;"
-                                title="Klik untuk toggle status"
-                                onclick="toggleStatus({{ $job->id }}, '{{ $job->status }}')">
-                                <span style="width:6px;height:6px;border-radius:50%;background:{{ $st['dot'] }};display:inline-block;"></span>
-                                <span class="status-label-{{ $job->id }}">{{ $st['label'] }}</span>
-                            </span>
-                        </div>
-                    </td>
-                    <td>
-                        <div style="display:flex;gap:6px;align-items:center;">
-                            <button class="btn-act" style="background:#EEF2FF;color:#4F46E5;"
-                                onmouseover="this.style.background='#E0E7FF'" onmouseout="this.style.background='#EEF2FF'"
-                                onclick="bukaModalEdit({{ $job->id }},'{{ addslashes($job->title) }}','{{ $job->code }}',{{ $job->department_id }},{{ $job->category_id }},'{{ $job->employment_type }}','{{ $job->work_type }}',{{ $job->quota }},'{{ addslashes($job->location ?? '') }}','{{ $job->salary_min }}','{{ $job->salary_max }}','{{ $job->open_date?->format('Y-m-d') }}','{{ $job->close_date?->format('Y-m-d') }}','{{ $job->status }}',`{{ addslashes($job->description) }}`,{{ $job->company_id ?? 'null' }},'{{ $job->position_type ?? 'non_staff' }}')">
-                                <i class="bi bi-pencil-fill" style="font-size:11px;"></i> Edit
-                            </button>
-                            <button class="btn-act" style="background:#FEF2F2;color:#EF4444;"
-                                onmouseover="this.style.background='#FEE2E2'" onmouseout="this.style.background='#FEF2F2'"
-                                onclick="openHapusModal({{ $job->id }},'{{ addslashes($job->title) }}')">
-                                <i class="bi bi-trash3-fill" style="font-size:11px;"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="8" style="text-align:center;padding:60px 20px;">
-                        <div style="width:64px;height:64px;border-radius:20px;background:#F0F4FF;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-                            <i class="bi bi-briefcase" style="font-size:28px;color:#A5B4FC;"></i>
-                        </div>
-                        <div style="font-size:15px;font-weight:700;color:#374151;margin-bottom:6px;">
-                            @if(request()->hasAny(['search','status','department_id','position_type']))
-                                Tidak ada lowongan yang cocok
-                            @else
-                                Belum ada lowongan
-                            @endif
-                        </div>
-                        <div style="font-size:13px;color:#9CA3AF;margin-bottom:16px;">
-                            @if(request()->hasAny(['search','status','department_id','position_type']))
-                                Coba ubah filter atau kata pencarian
-                            @else
-                                Mulai buat lowongan pertama Anda
-                            @endif
-                        </div>
-                        @if(request()->hasAny(['search','status','department_id','position_type']))
-                            <a href="{{ route('hrd.jobs') }}" style="padding:9px 22px;border-radius:10px;border:1.5px solid #E5E7EB;background:#fff;color:#374151;font-size:13px;font-weight:700;text-decoration:none;">
-                                <i class="bi bi-x-circle me-1"></i> Reset Filter
-                            </a>
-                        @else
-                            <button onclick="openCModal('modalTambah')" style="padding:9px 22px;border-radius:10px;border:none;background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
-                                <i class="bi bi-plus-lg me-1"></i> Buat Lowongan
-                            </button>
-                        @endif
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
+    {{-- Bulk action bar --}}
+    <div id="jobsBulkBar" style="display:none;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;background:linear-gradient(135deg,#EEF2FF,#E0E7FF);border-bottom:1.5px solid #C7D2FE;">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:#4F46E5;color:#fff;font-size:11px;font-weight:800;padding:3px 11px;border-radius:20px;"><span id="jobsBulkCount">0</span> dipilih</span>
+            <button type="button" onclick="jobsBulkClear()" style="background:transparent;border:none;color:#4338CA;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;">Batalkan</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" onclick="jobsBulkAction('paused')" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;border-radius:9px;font-size:12px;padding:7px 14px;border:none;display:flex;align-items:center;gap:6px;">
+                <i class="bi bi-pause-circle-fill"></i> Pause
+            </button>
+            <button type="button" onclick="jobsBulkAction('closed')" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#6B7280,#4B5563);color:#fff;border-radius:9px;font-size:12px;padding:7px 14px;border:none;display:flex;align-items:center;gap:6px;">
+                <i class="bi bi-x-circle-fill"></i> Close
+            </button>
+            <button type="button" onclick="jobsBulkAction('active')" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#059669,#10B981);color:#fff;border-radius:9px;font-size:12px;padding:7px 14px;border:none;display:flex;align-items:center;gap:6px;">
+                <i class="bi bi-check-circle-fill"></i> Activate
+            </button>
+        </div>
     </div>
 
-    @if($jobs->hasPages())
-    <div style="padding:14px 24px;border-top:1px solid #F0F4FF;background:#FAFBFF;">
-        {{ $jobs->links() }}
+    <div style="padding:14px 24px 18px;">
+        <div id="agJobsGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._jobsData = @json($jobsGridData);</script>
     </div>
-    @endif
 </div>
 
 {{-- ════ MODAL TAMBAH ════ --}}
@@ -520,12 +359,8 @@ function showToast(msg, success=true) {
     setTimeout(()=>t.classList.remove('show'),3000);
 }
 
-// ── Toggle Status (AJAX) ──
+// ── Toggle Status (AJAX) — update AG Grid row data ──
 function toggleStatus(id, currentStatus) {
-    const map = {active:'paused',paused:'active',draft:'active',closed:'active'};
-    const newStatus = map[currentStatus] || 'active';
-    const labels = {active:{bg:'#D1FAE5',color:'#065F46',dot:'#10B981',label:'Active'},draft:{bg:'#F1F5F9',color:'#475569',dot:'#94A3B8',label:'Draft'},closed:{bg:'#FEE2E2',color:'#991B1B',dot:'#EF4444',label:'Closed'},paused:{bg:'#FEF3C7',color:'#92400E',dot:'#F59E0B',label:'Paused'}};
-
     fetch('{{ url("hrd/jobs") }}/'+id+'/toggle-status', {
         method: 'POST',
         headers: {'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},
@@ -533,32 +368,73 @@ function toggleStatus(id, currentStatus) {
     })
     .then(r=>r.json())
     .then(data=>{
-        const s = labels[data.status] || labels.draft;
-        const badge = document.querySelector('.status-badge-'+id);
-        const label = document.querySelector('.status-label-'+id);
-        if (badge) {
-            badge.style.background = s.bg;
-            badge.style.color = s.color;
-            badge.setAttribute('onclick', "toggleStatus("+id+", '"+data.status+"')");
-            badge.querySelector('span:first-child').style.background = s.dot;
+        if (window._agJobsApi) {
+            const node = window._agJobsApi.getRowNode('job-'+id);
+            if (node) {
+                node.setDataValue('status', data.status);
+            }
         }
-        if (label) label.textContent = s.label;
         showToast(data.message);
     })
     .catch(()=>showToast('Gagal mengubah status', false));
 }
 
-// ── Filter helpers ──
-function setFilter(name, value) {
-    const form = document.getElementById('filterForm');
-    form.querySelector('[name="'+name+'"]').value = value;
-    form.submit();
+// ── AG Grid filter helpers ──
+function jobsFilterStatus(status) {
+    if (!window._agJobsApi) return;
+    const inst = window._agJobsApi.getFilterInstance('status');
+    if (!inst) return;
+    if (status === '') {
+        window._agJobsApi.setFilterModel(null);
+    } else {
+        inst.setModel({ type: 'equals', filter: status });
+    }
+    window._agJobsApi.onFilterChanged();
 }
-function setSort(asc, desc) {
-    const current = new URLSearchParams(window.location.search).get('sort');
-    const next = current === asc ? desc : asc;
-    document.querySelector('[name="sort"]').value = next;
-    document.getElementById('filterForm').submit();
+
+// ── Bulk action: ubah status massal via per-row toggle ──
+function jobsBulkClear() {
+    if (window._agJobsApi) window._agJobsApi.deselectAll();
+    jobsUpdateBulkBar();
+}
+function jobsUpdateBulkBar() {
+    if (!window._agJobsApi) return;
+    const rows = window._agJobsApi.getSelectedRows();
+    const el = document.getElementById('jobsBulkCount');
+    if (el) el.textContent = rows.length;
+    document.getElementById('jobsBulkBar').style.display = rows.length > 0 ? 'flex' : 'none';
+}
+async function jobsBulkAction(targetStatus) {
+    if (!window._agJobsApi) return;
+    const rows = window._agJobsApi.getSelectedRows();
+    if (rows.length === 0) return;
+    const verb = {active:'Aktifkan',paused:'Pause',closed:'Tutup'}[targetStatus] || targetStatus;
+    if (!confirm(`${verb} ${rows.length} lowongan ke status "${targetStatus}"?`)) return;
+    const targets = rows.filter(r => r.status !== targetStatus);
+    if (targets.length === 0) { showToast('Semua sudah berstatus ' + targetStatus); return; }
+    let okCount = 0, failCount = 0;
+    for (const row of targets) {
+        // Loop toggle sampai status sama dengan target (max 3x karena hanya 4 status)
+        for (let i = 0; i < 4 && row.status !== targetStatus; i++) {
+            try {
+                const res = await fetch('{{ url("hrd/jobs") }}/'+row.id+'/toggle-status', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                row.status = data.status;
+            } catch (e) { failCount++; break; }
+        }
+        if (row.status === targetStatus) {
+            okCount++;
+            const node = window._agJobsApi.getRowNode('job-'+row.id);
+            if (node) node.setDataValue('status', targetStatus);
+        } else failCount++;
+    }
+    window._agJobsApi.deselectAll();
+    jobsUpdateBulkBar();
+    showToast(`${okCount} berhasil${failCount?', '+failCount+' gagal':''}`, failCount === 0);
 }
 
 // ── Hapus ──
@@ -618,7 +494,156 @@ function _updatePostype(cardSel, radioSel) {
 function updatePostypeAdd() { _updatePostype('.postype-card-add','.postype-radio-add'); }
 function updatePostypeEdit() { _updatePostype('.postype-card-edit','.postype-radio-edit'); }
 
-// Search on enter
-document.querySelector('.search-input')?.addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('filterForm').submit(); });
+</script>
+
+{{-- ═══ AG GRID INIT — Jobs/Lowongan ═══ --}}
+<script>
+(function() {
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escAttr = s => String(s ?? '').replace(/[<>"'&]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escJs   = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/`/g, '\\`');
+
+    const positionRenderer = (params) => {
+        const r = params.data;
+        const companyBadge = r.company_code
+            ? `<span style="background:${escAttr(r.company_bg)};color:${escAttr(r.company_fg)};font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:20px;">${esc(r.company_code)}</span>`
+            : '';
+        const staffBadge = r.position_type === 'staff'
+            ? `<span style="background:#F5F3FF;color:#7C3AED;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:20px;">💼 Staff</span>`
+            : '';
+        const codeBadge = `<span style="font-size:11px;color:#9CA3AF;font-family:monospace;background:#F3F4F6;padding:1px 7px;border-radius:5px;">${esc(r.code)}</span>`;
+        return `<div style="line-height:1.4;">
+            <div style="font-size:13.5px;font-weight:700;color:#111827;">${esc(r.title)}</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;">${codeBadge}${companyBadge}${staffBadge}</div>
+        </div>`;
+    };
+
+    const empTypeRenderer = (params) => {
+        return `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:700;background:#EEF2FF;color:#4F46E5;"><i class="bi bi-clock" style="font-size:10px;"></i> ${esc(params.value)}</span>`;
+    };
+
+    const pelamarRenderer = (params) => {
+        const v = params.value;
+        if (v > 0) return `<span style="font-size:14px;font-weight:800;color:#2563EB;background:#EFF6FF;padding:3px 10px;border-radius:20px;">${v}</span>`;
+        return `<span style="font-size:13px;color:#D1D5DB;font-weight:600;">0</span>`;
+    };
+
+    const deadlineRenderer = (params) => {
+        const r = params.data;
+        if (!r.close_date_fmt) return '<span style="font-size:12px;color:#D1D5DB;">–</span>';
+        const dl = r.days_left;
+        let badge = '';
+        if (dl !== null && dl !== undefined) {
+            if (dl < 0) badge = `<div style="font-size:11px;color:#9CA3AF;margin-top:2px;">Sudah tutup</div>`;
+            else if (dl <= 7) badge = `<div style="font-size:11px;color:#EF4444;font-weight:700;margin-top:2px;">⚡ ${dl}h lagi</div>`;
+        }
+        return `<div style="line-height:1.3;"><div style="font-size:13px;color:#374151;font-weight:500;">${esc(r.close_date_fmt)}</div>${badge}</div>`;
+    };
+
+    const statusRenderer = (params) => {
+        const r = params.data;
+        const sc = {
+            active: {bg:'#D1FAE5',color:'#065F46',dot:'#10B981',label:'Active'},
+            draft:  {bg:'#F1F5F9',color:'#475569',dot:'#94A3B8',label:'Draft'},
+            closed: {bg:'#FEE2E2',color:'#991B1B',dot:'#EF4444',label:'Closed'},
+            paused: {bg:'#FEF3C7',color:'#92400E',dot:'#F59E0B',label:'Paused'},
+        };
+        const s = sc[r.status] || sc.draft;
+        return `<span class="status-badge-${r.id}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:11.5px;font-weight:700;background:${s.bg};color:${s.color};cursor:pointer;" title="Klik untuk toggle status" onclick="toggleStatus(${r.id},'${r.status}')"><span style="width:6px;height:6px;border-radius:50%;background:${s.dot};display:inline-block;"></span>${s.label}</span>`;
+    };
+
+    const actionRenderer = (params) => {
+        const r = params.data;
+        const safeTitle = escJs(r.title);
+        const safeLoc   = escJs(r.location);
+        const safeDesc  = escJs(r.description);
+        return `<div style="display:flex;gap:6px;align-items:center;justify-content:flex-start;">
+            <button class="btn-act" style="background:#EEF2FF;color:#4F46E5;" onmouseover="this.style.background='#E0E7FF'" onmouseout="this.style.background='#EEF2FF'"
+                onclick="bukaModalEdit(${r.id},'${safeTitle}','${escAttr(r.code)}',${r.department_id},${r.category_id},'${escAttr(r.employment_type)}','${escAttr(r.work_type)}',${r.quota},'${safeLoc}','${r.salary_min ?? ''}','${r.salary_max ?? ''}','${r.open_date || ''}','${r.close_date_iso || ''}','${escAttr(r.status)}',\`${safeDesc}\`,${r.company_id ?? 'null'},'${escAttr(r.position_type)}')">
+                <i class="bi bi-pencil-fill" style="font-size:11px;"></i> Edit
+            </button>
+            <button class="btn-act" style="background:#FEF2F2;color:#EF4444;" onmouseover="this.style.background='#FEE2E2'" onmouseout="this.style.background='#FEF2F2'"
+                onclick="openHapusModal(${r.id},'${safeTitle}')">
+                <i class="bi bi-trash3-fill" style="font-size:11px;"></i>
+            </button>
+        </div>`;
+    };
+
+    const columnDefs = [
+        { headerCheckboxSelection: true, checkboxSelection: true, width: 50, minWidth: 50, maxWidth: 50, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        { headerName: 'Posisi', field: 'title', minWidth: 280, flex: 2, cellRenderer: positionRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs: 200 }, valueGetter: p => `${p.data.title} ${p.data.code} ${p.data.company_name} ${p.data.position_type}` },
+        { headerName: 'Departemen', field: 'department_name', minWidth: 140, flex: 1, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] }, cellStyle: { fontSize: '13px', color: '#374151', fontWeight: '500' } },
+        { headerName: 'Tipe', field: 'emp_label', minWidth: 130, cellRenderer: empTypeRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Pelamar', field: 'applications', minWidth: 100, cellRenderer: pelamarRenderer, filter: 'agNumberColumnFilter', filterParams: { buttons:['clear'] }, cellStyle: { textAlign: 'center' }, headerClass: 'text-center' },
+        { headerName: 'Kuota', field: 'quota', minWidth: 80, filter: 'agNumberColumnFilter', filterParams: { buttons:['clear'] }, cellStyle: { textAlign: 'center', fontSize: '13px', fontWeight: '700', color: '#374151' }, headerClass: 'text-center' },
+        { headerName: 'Deadline', field: 'close_date_iso', minWidth: 140, cellRenderer: deadlineRenderer, filter: 'agDateColumnFilter', filterParams: { buttons:['clear'], comparator: (filterDate, cellValue) => { if (!cellValue) return -1; const d = new Date(cellValue); if (d < filterDate) return -1; if (d > filterDate) return 1; return 0; }} },
+        { headerName: 'Status', field: 'status', minWidth: 110, cellRenderer: statusRenderer, filter: 'agSetColumnFilter', filterParams: { buttons:['clear'], values: ['active','draft','paused','closed'] } },
+        { headerName: 'Aksi', minWidth: 130, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, pinned: 'right' },
+    ];
+
+    const opts = {
+        columnDefs, rowData: window._jobsData || [],
+        defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+        rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+        pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+        rowHeight: 64, headerHeight: 42, floatingFiltersHeight: 38,
+        domLayout: 'autoHeight',
+        getRowId: p => 'job-' + p.data.id,
+        onSelectionChanged: () => jobsUpdateBulkBar(),
+        onFilterChanged: () => {
+            const visible = window._agJobsApi.getDisplayedRowCount();
+            const el = document.getElementById('jobsCountVisible');
+            if (el) el.textContent = visible;
+        },
+        onGridReady: (p) => {
+            window._agJobsApi = p.api;
+            p.api.sizeColumnsToFit();
+        },
+        overlayNoRowsTemplate: '<div style="padding:60px 20px;text-align:center;color:#94A3B8;"><div style="width:64px;height:64px;border-radius:20px;background:#F0F4FF;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"><i class="bi bi-briefcase" style="font-size:28px;color:#A5B4FC;"></i></div><div style="font-size:15px;font-weight:700;color:#374151;margin-bottom:6px;">Belum ada lowongan</div><div style="font-size:13px;color:#9CA3AF;">Mulai buat lowongan pertama Anda</div></div>',
+    };
+
+    function go() {
+        const div = document.getElementById('agJobsGrid');
+        if (div && window.agGrid) agGrid.createGrid(div, opts);
+
+        // Quick search → AG Grid quick filter (instant)
+        const search = document.getElementById('jobsQuickSearch');
+        if (search) {
+            search.addEventListener('input', (e) => {
+                if (window._agJobsApi) window._agJobsApi.setGridOption('quickFilterText', e.target.value);
+            });
+        }
+        // Reset filters button
+        const clearBtn = document.getElementById('jobsClearFilters');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                if (search) search.value = '';
+                if (window._agJobsApi) {
+                    window._agJobsApi.setGridOption('quickFilterText', '');
+                    window._agJobsApi.setFilterModel(null);
+                }
+            });
+        }
+        // Export CSV — pakai AG Grid built-in (respect filter + sort current)
+        const exportBtn = document.getElementById('jobsExportCsv');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                if (window._agJobsApi) {
+                    window._agJobsApi.exportDataAsCsv({
+                        fileName: 'lowongan-' + new Date().toISOString().slice(0,10) + '.csv',
+                        columnKeys: ['title','code','department_name','emp_label','applications','quota','close_date_iso','status'],
+                        processCellCallback: (params) => {
+                            // Untuk kolom Posisi, ambil cuma title (bukan render HTML)
+                            if (params.column.getColId() === 'title') return params.node.data.title;
+                            return params.value;
+                        }
+                    });
+                }
+            });
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
 </script>
 @endpush
