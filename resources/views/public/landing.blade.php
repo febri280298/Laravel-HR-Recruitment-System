@@ -153,18 +153,20 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 .fade-up{opacity:0;transform:translateY(36px);transition:opacity .65s ease,transform .65s ease;}
 .fade-up.visible{opacity:1;transform:translateY(0);}
 
-/* Language toggle (ID ↔ EN) — class-based, no reload */
+/* Language toggle (ID ↔ EN) — class-based, no reload.
+   Body pakai class lang-mode-en (BUKAN lang-en) untuk hindari
+   collision dengan rule .lang-en{display:none} yang apply ke
+   semua element termasuk body. */
 .lang-en{display:none;}
-body.lang-en .lang-id{display:none;}
-body.lang-en .lang-en{display:inline;}
+body.lang-mode-en .lang-id{display:none;}
+body.lang-mode-en .lang-en{display:inline;}
 .lang-toggle{display:inline-flex;align-items:center;gap:6px;background:rgba(8,145,178,.08);border:1.5px solid rgba(8,145,178,.22);color:var(--cyan);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
 .lang-toggle:hover{background:rgba(8,145,178,.15);border-color:rgba(8,145,178,.4);}
-.lang-toggle .lt-active{color:var(--navy);font-weight:800;}
 .lang-toggle .lt-sep{opacity:.4;font-weight:400;}
-body.lang-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
-body.lang-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
-body:not(.lang-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
-body:not(.lang-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
+body.lang-mode-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
+body.lang-mode-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
+body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </style>
 </head>
 <body>
@@ -526,9 +528,11 @@ const obs = new IntersectionObserver(entries => {
 document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
 
 // ── Language toggle (ID ↔ EN) — class-based, persist via localStorage ──
+// Pakai class body 'lang-mode-en' (bukan 'lang-en') supaya tidak collision
+// dengan CSS rule .lang-en{display:none} yang apply ke semua element.
 (function() {
   const setLang = (lang) => {
-    document.body.classList.toggle('lang-en', lang === 'en');
+    document.body.classList.toggle('lang-mode-en', lang === 'en');
     document.documentElement.lang = lang;
     try { localStorage.setItem('bonecom_lang', lang); } catch(e){}
   };
@@ -539,7 +543,7 @@ document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
   const toggleBtn = document.getElementById('langToggle');
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
-      setLang(document.body.classList.contains('lang-en') ? 'id' : 'en');
+      setLang(document.body.classList.contains('lang-mode-en') ? 'id' : 'en');
     });
   }
 })();
