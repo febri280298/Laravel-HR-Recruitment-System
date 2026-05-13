@@ -1,6 +1,63 @@
 @extends('layouts.app')
 @section('title','Interview HR & User — Staff')
 @section('page-title','Staff — Tahap 2: Interview HR & User')
+
+@php
+    $companyColors = ['BTC'=>['#1D4ED8','#DBEAFE'],'BTP'=>['#059669','#D1FAE5'],'RIM'=>['#7C3AED','#EDE9FE'],'BTI'=>['#EA580C','#FED7AA'],'BMI'=>['#0891B2','#CFFAFE'],'BMS'=>['#DB2777','#FCE7F3']];
+    $mapReadyIv = function($app, $coCol) use ($companyColors) {
+        $coCode = $app->job?->company?->code;
+        $colors = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        return [
+            'app_id'       => $app->id,
+            'name'         => $app->user->name,
+            'initial'      => mb_substr($app->user->name, 0, 1),
+            'email'        => $app->user->email ?? '',
+            'photo'        => $app->user->profile?->photo ? asset('storage/'.$app->user->profile->photo) : null,
+            'job_title'    => $app->job?->title ?? '-',
+            'company_code' => $coCode,
+            'company_fg'   => $colors[0],
+            'company_bg'   => $colors[1],
+            'company_name' => $app->job?->company?->name ?? '',
+            'av_gradient'  => $coCol,
+        ];
+    };
+    $readyHrData = $readyHR->map(fn($a) => $mapReadyIv($a, 'linear-gradient(135deg,#7C3AED,#6D28D9)'))->values();
+    $readyUsData = $readyUser->map(fn($a) => $mapReadyIv($a, 'linear-gradient(135deg,#059669,#047857)'))->values();
+
+    $mapSchedIv = function($app) use ($companyColors) {
+        $iv = $app->interviews->first();
+        $res = $iv?->results?->first();
+        $isOnline = $iv && preg_match('/https?:\/\//i', $iv->location ?? '');
+        $invSentAt = $iv?->invitation_sent_at;
+        $coCode = $app->job?->company?->code;
+        $colors = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        return [
+            'app_id'         => $app->id,
+            'interview_id'   => $iv?->id,
+            'name'           => $app->user->name,
+            'email'          => $app->user->email ?? '',
+            'job_title'      => $app->job?->title ?? '-',
+            'company_code'   => $coCode,
+            'company_fg'     => $colors[0],
+            'company_bg'     => $colors[1],
+            'company_name'   => $app->job?->company?->name ?? '',
+            'sched_at'       => $iv?->scheduled_at ? \Carbon\Carbon::parse($iv->scheduled_at)->format('d M Y H:i') : '-',
+            'sched_iso'      => $iv?->scheduled_at ? \Carbon\Carbon::parse($iv->scheduled_at)->toIso8601String() : null,
+            'sched_raw'      => $iv?->scheduled_at ? \Carbon\Carbon::parse($iv->scheduled_at)->format('Y-m-d H:i:s') : '',
+            'location'       => $iv?->location ?? '',
+            'is_online'      => (bool) $isOnline,
+            'inv_sent_at'    => $invSentAt ? \Carbon\Carbon::parse($invSentAt)->format('d M Y H:i') : null,
+            'has_result'     => (bool) $res,
+            'result'         => $res?->recommendation,
+            'iv_status'      => $iv?->status,
+            'can_select'     => $iv && !$res && $iv->status !== 'completed',
+            'can_action'     => $iv && !$res,
+        ];
+    };
+    $schedHrData = $scheduledHR->map($mapSchedIv)->values();
+    $schedUsData = $scheduledUser->map($mapSchedIv)->values();
+@endphp
+
 @section('content')
 @php $currentStep=1; @endphp
 @include('hrd.staff._flow')
@@ -43,7 +100,11 @@
         </button>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffReadyHrGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffReadyHrData = @json($readyHrData);</script>
+    </div>
+    @if(false)
     <table id="dt-ready-hr" data-datatable data-no-sort="0,4" data-empty-message="Semua kandidat sudah dijadwalkan" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
             <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="readyHrAll" onclick="readyHrToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#7C3AED;"></th>
@@ -89,6 +150,7 @@
         </tbody>
     </table>
     </div>
+    @endif
 </div>
 
 {{-- ── Jadwal HR berjalan — table + bulk email + bulk hasil ── --}}
@@ -116,7 +178,11 @@
         </div>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffSchedHrGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffSchedHrData = @json($schedHrData);</script>
+    </div>
+    @if(false)
     <table id="dt-sched-hr" data-datatable data-no-sort="0,5" data-empty-message="Belum ada jadwal HR Interview" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
             <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="schedHrAll" onclick="schedHrToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#0E7490;"></th>
@@ -197,6 +263,7 @@
         </tbody>
     </table>
     </div>
+    @endif
 </div>
 
 {{-- ══ BAGIAN 2: USER INTERVIEW ══ --}}
@@ -229,7 +296,11 @@
         </button>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffReadyUsGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffReadyUsData = @json($readyUsData);</script>
+    </div>
+    @if(false)
     <table id="dt-ready-us" data-datatable data-no-sort="0,4" data-empty-message="Belum ada kandidat" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
             <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="readyUsAll" onclick="readyUsToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#059669;"></th>
@@ -275,6 +346,7 @@
         </tbody>
     </table>
     </div>
+    @endif
 </div>
 
 {{-- ── Jadwal User berjalan — table + bulk email + bulk hasil ── --}}
@@ -301,7 +373,11 @@
         </div>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffSchedUsGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffSchedUsData = @json($schedUsData);</script>
+    </div>
+    @if(false)
     <table id="dt-sched-us" data-datatable data-no-sort="0,5" data-empty-message="Belum ada jadwal User Interview" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
             <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="schedUsAll" onclick="schedUsToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#0E7490;"></th>
@@ -382,6 +458,7 @@
         </tbody>
     </table>
     </div>
+    @endif
 </div>
 
 {{-- ══ HISTORY ══ --}}
@@ -898,43 +975,29 @@ document.addEventListener('keydown', e => {
 
 <script>
 // ══════════════════════════════════════════════════════════════
-// BULK SELECT — Ready (Siap Dijadwalkan) HR & User
+// BULK SELECT — Ready & Sched HR / User — AG Grid backed
 // ══════════════════════════════════════════════════════════════
-function _bulkBar(barId, countId, cbsSelector, headId) {
-    const checked = document.querySelectorAll(cbsSelector + ':checked');
-    const all     = document.querySelectorAll(cbsSelector);
-    document.getElementById(countId).textContent = checked.length;
-    document.getElementById(barId).style.display = checked.length > 0 ? 'flex' : 'none';
-    const head = document.getElementById(headId);
-    if (head) {
-        head.checked = checked.length > 0 && checked.length === all.length;
-        head.indeterminate = checked.length > 0 && checked.length < all.length;
-    }
+let _agReadyHrApi = null, _agSchedHrApi = null, _agReadyUsApi = null, _agSchedUsApi = null;
+
+function _ivBar(api, countId, barId) {
+    const rows = api ? api.getSelectedRows() : [];
+    const el = document.getElementById(countId); if (el) el.textContent = rows.length;
+    const bar = document.getElementById(barId); if (bar) bar.style.display = rows.length > 0 ? 'flex' : 'none';
 }
-function _bulkToggle(cbsSelector, cb) { document.querySelectorAll(cbsSelector).forEach(c => c.checked = cb.checked); }
-function _bulkClear(cbsSelector, headId) {
-    document.querySelectorAll(cbsSelector).forEach(c => c.checked = false);
-    const h = document.getElementById(headId); if (h) { h.checked = false; h.indeterminate = false; }
-}
+function readyHrUpdate() { _ivBar(_agReadyHrApi, 'readyHrCount', 'readyHrBar'); }
+function readyHrClear()  { if (_agReadyHrApi) _agReadyHrApi.deselectAll(); readyHrUpdate(); }
 
-function readyHrUpdate()    { _bulkBar('readyHrBar','readyHrCount','.ready-hr-cb','readyHrAll'); }
-function readyHrToggleAll(c){ _bulkToggle('.ready-hr-cb', c); readyHrUpdate(); }
-function readyHrClear()     { _bulkClear('.ready-hr-cb','readyHrAll'); readyHrUpdate(); }
+function readyUsUpdate() { _ivBar(_agReadyUsApi, 'readyUsCount', 'readyUsBar'); }
+function readyUsClear()  { if (_agReadyUsApi) _agReadyUsApi.deselectAll(); readyUsUpdate(); }
 
-function readyUsUpdate()    { _bulkBar('readyUsBar','readyUsCount','.ready-us-cb','readyUsAll'); }
-function readyUsToggleAll(c){ _bulkToggle('.ready-us-cb', c); readyUsUpdate(); }
-function readyUsClear()     { _bulkClear('.ready-us-cb','readyUsAll'); readyUsUpdate(); }
+function schedHrUpdate() { _ivBar(_agSchedHrApi, 'schedHrCount', 'schedHrBar'); }
+function schedHrClear()  { if (_agSchedHrApi) _agSchedHrApi.deselectAll(); schedHrUpdate(); }
 
-function schedHrUpdate()    { _bulkBar('schedHrBar','schedHrCount','.sched-hr-cb','schedHrAll'); }
-function schedHrToggleAll(c){ _bulkToggle('.sched-hr-cb', c); schedHrUpdate(); }
-function schedHrClear()     { _bulkClear('.sched-hr-cb','schedHrAll'); schedHrUpdate(); }
-
-function schedUsUpdate()    { _bulkBar('schedUsBar','schedUsCount','.sched-us-cb','schedUsAll'); }
-function schedUsToggleAll(c){ _bulkToggle('.sched-us-cb', c); schedUsUpdate(); }
-function schedUsClear()     { _bulkClear('.sched-us-cb','schedUsAll'); schedUsUpdate(); }
+function schedUsUpdate() { _ivBar(_agSchedUsApi, 'schedUsCount', 'schedUsBar'); }
+function schedUsClear()  { if (_agSchedUsApi) _agSchedUsApi.deselectAll(); schedUsUpdate(); }
 
 // ══════════════════════════════════════════════════════════════
-// BULK SCHEDULE MODALS (HR / User)
+// BULK SCHEDULE MODALS (HR / User) — AG Grid backed
 // ══════════════════════════════════════════════════════════════
 function _showSibPanel(idx) {
     const bd = document.getElementById('sibBd-' + idx);
@@ -950,29 +1013,57 @@ function _hideSibPanel(idx) {
     setTimeout(() => { bd.style.display = 'none'; pn.style.display = 'none'; document.body.style.overflow = ''; }, 300);
 }
 
-function _populateBulkSchedule(idx, cbsSelector, gradAv) {
-    const checked = Array.from(document.querySelectorAll(cbsSelector + ':checked'));
-    if (checked.length === 0) return false;
+function _populateBulkScheduleFromRows(idx, rows, gradAv) {
+    if (!rows.length) return false;
     const namesEl = document.getElementById('sibNames-' + idx);
     const idsEl   = document.getElementById('sibIds-' + idx);
     namesEl.innerHTML = ''; idsEl.innerHTML = '';
-    checked.forEach(cb => {
-        const name = cb.dataset.displayName || '?';
-        const job  = cb.dataset.job || '';
+    rows.forEach(r => {
+        const name = r.name || '?';
+        const job  = r.job_title || '';
+        const initial = name.charAt(0).toUpperCase();
         namesEl.insertAdjacentHTML('beforeend',
-            `<span class="sib-chip" title="${job}"><span class="sib-chip-av" style="background:${gradAv};">${name.charAt(0).toUpperCase()}</span>${name}</span>`);
+            `<span class="sib-chip" title="${job}"><span class="sib-chip-av" style="background:${gradAv};">${initial}</span>${name}</span>`);
         idsEl.insertAdjacentHTML('beforeend',
-            `<input type="hidden" name="application_ids[]" value="${cb.value}">`);
+            `<input type="hidden" name="application_ids[]" value="${r.app_id}">`);
     });
-    document.getElementById('sibCount-' + idx).textContent      = checked.length;
-    document.getElementById('sibNamesCount-' + idx).textContent = checked.length;
+    document.getElementById('sibCount-' + idx).textContent      = rows.length;
+    document.getElementById('sibNamesCount-' + idx).textContent = rows.length;
     return true;
 }
 
-function openBulkScheduleHR()  { if (_populateBulkSchedule('sch-hr', '.ready-hr-cb', 'linear-gradient(135deg,#5B21B6,#7C3AED)')) _showSibPanel('sch-hr'); }
+function openBulkScheduleHR() {
+    const rows = _agReadyHrApi ? _agReadyHrApi.getSelectedRows() : [];
+    if (_populateBulkScheduleFromRows('sch-hr', rows, 'linear-gradient(135deg,#5B21B6,#7C3AED)')) _showSibPanel('sch-hr');
+}
 function closeBulkSchedule_sch_hr() { _hideSibPanel('sch-hr'); }
-function openBulkScheduleUser(){ if (_populateBulkSchedule('sch-us', '.ready-us-cb', 'linear-gradient(135deg,#047857,#059669)')) _showSibPanel('sch-us'); }
+function openBulkScheduleUser() {
+    const rows = _agReadyUsApi ? _agReadyUsApi.getSelectedRows() : [];
+    if (_populateBulkScheduleFromRows('sch-us', rows, 'linear-gradient(135deg,#047857,#059669)')) _showSibPanel('sch-us');
+}
 function closeBulkSchedule_sch_us() { _hideSibPanel('sch-us'); }
+
+// Provider for email invite modals (used by _email-invite-modal partial)
+function _mapSchedRowsForInvite(rows) {
+    return rows.filter(r => r.interview_id && r.can_action).map(r => ({
+        id: r.interview_id,
+        app_id: r.app_id,
+        displayName: r.name,
+        email: r.email,
+        job: r.job_title,
+        company: r.company_name,
+        scheduledAt: r.sched_raw,
+        location: r.location,
+    }));
+}
+window._invBulkProvider_ihr = function() {
+    const rows = _agSchedHrApi ? _agSchedHrApi.getSelectedRows() : [];
+    return _mapSchedRowsForInvite(rows);
+};
+window._invBulkProvider_ius = function() {
+    const rows = _agSchedUsApi ? _agSchedUsApi.getSelectedRows() : [];
+    return _mapSchedRowsForInvite(rows);
+};
 
 // ══════════════════════════════════════════════════════════════
 // BULK RESULT MODALS (HR / User)
@@ -995,32 +1086,37 @@ function _setBulkResult(idx, v) {
 function validateBulkResult_res_hr(e) { if (!_bulkResultPicked['res-hr']) { e.preventDefault(); alert('Pilih rekomendasi: Lulus atau Tidak Lulus.'); return false; } return true; }
 function validateBulkResult_res_us(e) { if (!_bulkResultPicked['res-us']) { e.preventDefault(); alert('Pilih rekomendasi: Lulus atau Tidak Lulus.'); return false; } return true; }
 
-function _populateBulkResult(idx, cbsSelector, gradAv) {
-    const checked = Array.from(document.querySelectorAll(cbsSelector + ':checked'));
-    if (checked.length === 0) return false;
+function _populateBulkResultFromRows(idx, rows, gradAv) {
+    if (!rows.length) return false;
     const namesEl = document.getElementById('sibNames-' + idx);
     const idsEl   = document.getElementById('sibIds-' + idx);
     namesEl.innerHTML = ''; idsEl.innerHTML = '';
-    checked.forEach(cb => {
-        const name = cb.dataset.displayName || '?';
-        const job  = cb.dataset.job || '';
+    rows.forEach(r => {
+        const name = r.name || '?';
+        const job  = r.job_title || '';
+        const initial = name.charAt(0).toUpperCase();
         namesEl.insertAdjacentHTML('beforeend',
-            `<span class="sib-chip" title="${job}"><span class="sib-chip-av" style="background:${gradAv};">${name.charAt(0).toUpperCase()}</span>${name}</span>`);
+            `<span class="sib-chip" title="${job}"><span class="sib-chip-av" style="background:${gradAv};">${initial}</span>${name}</span>`);
         idsEl.insertAdjacentHTML('beforeend',
-            `<input type="hidden" name="interview_ids[]" value="${cb.value}">`);
+            `<input type="hidden" name="interview_ids[]" value="${r.interview_id}">`);
     });
-    document.getElementById('sibCount-' + idx).textContent      = checked.length;
-    document.getElementById('sibNamesCount-' + idx).textContent = checked.length;
-    // Reset picked state
+    document.getElementById('sibCount-' + idx).textContent      = rows.length;
+    document.getElementById('sibNamesCount-' + idx).textContent = rows.length;
     _bulkResultPicked[idx] = null;
     document.getElementById('sibOptPass-' + idx).classList.remove('picked-pass','picked-fail');
     document.getElementById('sibOptFail-' + idx).classList.remove('picked-pass','picked-fail');
     return true;
 }
 
-function openBulkResultHR()   { if (_populateBulkResult('res-hr', '.sched-hr-cb', 'linear-gradient(135deg,#047857,#10B981)')) _showSibPanel('res-hr'); }
+function openBulkResultHR() {
+    const rows = _agSchedHrApi ? _agSchedHrApi.getSelectedRows().filter(r => r.interview_id && r.can_action) : [];
+    if (_populateBulkResultFromRows('res-hr', rows, 'linear-gradient(135deg,#047857,#10B981)')) _showSibPanel('res-hr');
+}
 function closeBulkResult_res_hr() { _hideSibPanel('res-hr'); }
-function openBulkResultUser() { if (_populateBulkResult('res-us', '.sched-us-cb', 'linear-gradient(135deg,#047857,#10B981)')) _showSibPanel('res-us'); }
+function openBulkResultUser() {
+    const rows = _agSchedUsApi ? _agSchedUsApi.getSelectedRows().filter(r => r.interview_id && r.can_action) : [];
+    if (_populateBulkResultFromRows('res-us', rows, 'linear-gradient(135deg,#047857,#10B981)')) _showSibPanel('res-us');
+}
 function closeBulkResult_res_us() { _hideSibPanel('res-us'); }
 
 document.addEventListener('keydown', e => {
@@ -1030,5 +1126,179 @@ document.addEventListener('keydown', e => {
     if (window.closeInviteModal_ihr) window.closeInviteModal_ihr();
     if (window.closeInviteModal_ius) window.closeInviteModal_ius();
 });
+</script>
+
+{{-- ═══ AG GRID INIT — 4 Interview Grids ═══ --}}
+<script>
+(function() {
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escAttr = s => String(s ?? '').replace(/[<>"'&]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // ============ SHARED RENDERERS ============
+    const candidateRenderer = (params) => {
+        const r = params.data;
+        const av = r.photo
+            ? `<div class="av" style="background-image:url('${escAttr(r.photo)}');background-size:cover;background-position:center;"></div>`
+            : `<div class="av" style="background:${escAttr(r.av_gradient)};">${esc(r.initial)}</div>`;
+        return `<div class="hp-cand">${av}<div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.email)}</div></div></div>`;
+    };
+    const positionRenderer = (params) => `<span style="font-size:13px;color:#374151;">${esc(params.value)}</span>`;
+    const companyRenderer = (params) => {
+        const r = params.data;
+        if (!r.company_code) return '<span class="hp-muted">-</span>';
+        return `<span style="background:${escAttr(r.company_bg)};color:${escAttr(r.company_fg)};font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px;">${esc(r.company_code)}</span>`;
+    };
+    const schedCandidateRenderer = (params) => {
+        const r = params.data;
+        const initial = (r.name||'?').charAt(0).toUpperCase();
+        return `<div class="hp-cand"><div class="av" style="background:linear-gradient(135deg,#0E7490,#0891B2);">${esc(initial)}</div><div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.job_title)}</div></div></div>`;
+    };
+    const dateRenderer = (params) => `<span style="font-size:12.5px;color:#1E293B;font-weight:600;">${esc(params.value)}</span>`;
+    const locationRenderer = (params) => {
+        const r = params.data;
+        if (r.is_online) {
+            return `<a href="${escAttr(r.location)}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;background:#EDE9FE;color:#6D28D9;border-radius:18px;font-size:11px;font-weight:700;text-decoration:none;">🔗 Online</a>`;
+        }
+        const loc = r.location || '-';
+        const truncated = loc.length > 22 ? loc.substring(0, 22) + '…' : loc;
+        return `<span style="font-size:12px;color:#64748B;">${esc(truncated)}</span>`;
+    };
+    const statusEmailRenderer = (params) => {
+        const r = params.data;
+        if (r.has_result) {
+            if (r.result === 'pass') return `<span style="background:#D1FAE5;color:#065F46;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;">✓ Lulus</span>`;
+            return `<span style="background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;">✗ Gagal</span>`;
+        }
+        if (r.interview_id) {
+            const emailBadge = r.inv_sent_at
+                ? `<span style="background:#D1FAE5;color:#065F46;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;" title="Dikirim ${escAttr(r.inv_sent_at)}"><i class="bi bi-envelope-check-fill" style="font-size:9px;"></i> Email Terkirim</span>`
+                : `<span style="background:#FEE2E2;color:#DC2626;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;"><i class="bi bi-envelope-x" style="font-size:9px;"></i> Belum Diundang</span>`;
+            return `<div style="display:flex;flex-direction:column;gap:4px;"><span style="background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-clock" style="font-size:9px;"></i> Dijadwal</span>${emailBadge}</div>`;
+        }
+        return '<span class="hp-muted">-</span>';
+    };
+
+    function makeReadyActionRenderer(stageType, stageLabel, ivType) {
+        return (params) => {
+            const r = params.data;
+            const safeName = escAttr(r.name).replace(/'/g, "\\'");
+            const safeJob  = escAttr(r.job_title).replace(/'/g, "\\'");
+            const bgColor = ivType === 'hr' ? '#7C3AED' : '#059669';
+            return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:11px;padding:5px 10px;" onclick="openStaffReview(${r.app_id},'${stageType}','${stageLabel}','openIVModal${ivType==='user'?'_user':''}')"><i class="bi bi-eye me-1"></i>Review</button>
+                <button class="btn btn-sm fw-bold" style="background:${bgColor};color:#fff;border:none;border-radius:8px;font-size:11px;padding:5px 12px;cursor:pointer;" onclick="openIVModal(${r.app_id},'${safeName}','${safeJob}','${ivType}')"><i class="bi bi-calendar-plus me-1"></i>Jadwalkan</button>
+                <button class="btn btn-sm" style="background:#FEF3C7;color:#D97706;border:1px solid #FDE68A;border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" onclick="openStaffSkip(${r.app_id},'${safeName}','${stageType}','${stageLabel}')" title="Lewati"><i class="bi bi-skip-forward"></i></button>
+            </div>`;
+        };
+    }
+
+    function makeSchedActionRenderer(ivType) {
+        const inviteFn = ivType === 'hr' ? 'openInviteEmailSingle_ihr' : 'openInviteEmailSingle_ius';
+        const hasilBg = ivType === 'hr' ? '#7C3AED' : '#059669';
+        return (params) => {
+            const r = params.data;
+            if (!r.interview_id || r.has_result) return '<span style="font-size:11px;color:#94A3B8;">Selesai</span>';
+            const safeName = escAttr(r.name).replace(/'/g, "\\'");
+            const safeEmail = escAttr(r.email||'').replace(/'/g, "\\'");
+            const safeJob = escAttr(r.job_title||'').replace(/'/g, "\\'");
+            const safeCompany = escAttr(r.company_name||'').replace(/'/g, "\\'");
+            const safeLoc = escAttr(r.location||'').replace(/'/g, "\\'");
+            const isResend = !!r.inv_sent_at;
+            const btnBg = isResend ? '#F8FAFC' : '#CFFAFE';
+            const btnFg = isResend ? '#64748B' : '#0E7490';
+            const btnBd = isResend ? '#E2E8F0' : '#67E8F9';
+            const icon = isResend ? 'bi-envelope-arrow-up' : 'bi-envelope';
+            const txt  = isResend ? 'Resend' : 'Email';
+            return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm fw-bold" style="background:${btnBg};color:${btnFg};border:1.5px solid ${btnBd};border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" onclick="${inviteFn}(${r.app_id},'${safeName}','${safeEmail}','${safeJob}','${safeCompany}','${escAttr(r.sched_raw||'')}','${safeLoc}')"><i class="bi ${icon}"></i> ${txt}</button>
+                <button type="button" class="btn btn-sm fw-bold" style="background:${hasilBg};color:#fff;border:none;border-radius:7px;font-size:11px;cursor:pointer;" onclick="openIVResultModal(${r.interview_id},'${safeName}','${safeJob}','${ivType}')"><i class="bi bi-check2 me-1"></i>Hasil</button>
+            </div>`;
+        };
+    }
+
+    function makeReadyOpts(rowData, actionRenderer, getRowIdPrefix, onSel, apiRef) {
+        return {
+            columnDefs: [
+                { headerCheckboxSelection: true, checkboxSelection: true, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+                { headerName: 'Kandidat', field: 'name', minWidth: 240, flex: 1.5, cellRenderer: candidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.email}` },
+                { headerName: 'Posisi', field: 'job_title', minWidth: 200, flex: 1.3, cellRenderer: positionRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+                { headerName: 'Perusahaan', field: 'company_code', minWidth: 130, cellRenderer: companyRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+                { headerName: 'Aksi', minWidth: 280, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+            ],
+            rowData,
+            defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+            rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+            pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+            rowHeight: 62, headerHeight: 42, floatingFiltersHeight: 38,
+            domLayout: 'autoHeight',
+            getRowId: p => getRowIdPrefix + p.data.app_id,
+            onSelectionChanged: onSel,
+            onGridReady: (p) => { apiRef(p.api); p.api.sizeColumnsToFit(); },
+            overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><div>Semua kandidat sudah dijadwalkan</div></div>',
+        };
+    }
+
+    function makeSchedOpts(rowData, actionRenderer, getRowIdPrefix, onSel, apiRef) {
+        return {
+            columnDefs: [
+                { headerCheckboxSelection: true, checkboxSelection: (p) => !!p.data.can_select, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+                { headerName: 'Kandidat', field: 'name', minWidth: 200, flex: 1.3, cellRenderer: schedCandidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.job_title}` },
+                { headerName: 'Jadwal', field: 'sched_at', minWidth: 150, cellRenderer: dateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] }, comparator:(a,b,nA,nB)=> new Date(nA.data.sched_iso||0) - new Date(nB.data.sched_iso||0) },
+                { headerName: 'Lokasi', field: 'location', minWidth: 140, cellRenderer: locationRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+                { headerName: 'Status / Email', field: 'result', minWidth: 150, cellRenderer: statusEmailRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+                { headerName: 'Aksi', minWidth: 220, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+            ],
+            rowData,
+            defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+            rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+            pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+            rowHeight: 66, headerHeight: 42, floatingFiltersHeight: 38,
+            domLayout: 'autoHeight',
+            getRowId: p => getRowIdPrefix + p.data.app_id,
+            isRowSelectable: (rowNode) => !!rowNode.data?.can_select,
+            onSelectionChanged: onSel,
+            onGridReady: (p) => { apiRef(p.api); p.api.sizeColumnsToFit(); },
+            overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><div>Belum ada jadwal interview berjalan</div></div>',
+        };
+    }
+
+    function go() {
+        if (!window.agGrid) return;
+        const rh = document.getElementById('agStaffReadyHrGrid');
+        if (rh) agGrid.createGrid(rh, makeReadyOpts(
+            window._staffReadyHrData || [],
+            makeReadyActionRenderer('interview_hr', 'Interview HR', 'hr'),
+            'sst-iv-rhr-',
+            () => readyHrUpdate(),
+            (api) => { _agReadyHrApi = api; }
+        ));
+        const sh = document.getElementById('agStaffSchedHrGrid');
+        if (sh) agGrid.createGrid(sh, makeSchedOpts(
+            window._staffSchedHrData || [],
+            makeSchedActionRenderer('hr'),
+            'sst-iv-shr-',
+            () => schedHrUpdate(),
+            (api) => { _agSchedHrApi = api; }
+        ));
+        const ru = document.getElementById('agStaffReadyUsGrid');
+        if (ru) agGrid.createGrid(ru, makeReadyOpts(
+            window._staffReadyUsData || [],
+            makeReadyActionRenderer('interview_user', 'Interview User', 'user'),
+            'sst-iv-rus-',
+            () => readyUsUpdate(),
+            (api) => { _agReadyUsApi = api; }
+        ));
+        const su = document.getElementById('agStaffSchedUsGrid');
+        if (su) agGrid.createGrid(su, makeSchedOpts(
+            window._staffSchedUsData || [],
+            makeSchedActionRenderer('user'),
+            'sst-iv-sus-',
+            () => schedUsUpdate(),
+            (api) => { _agSchedUsApi = api; }
+        ));
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
 </script>
 @endsection

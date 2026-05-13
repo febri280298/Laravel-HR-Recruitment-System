@@ -1,6 +1,61 @@
 @extends('layouts.app')
 @section('title','MCU Staff')
 @section('page-title','Staff — Tahap 4: Medical Check Up')
+
+@php
+    $companyColors = ['BTC'=>['#1D4ED8','#DBEAFE'],'BTP'=>['#059669','#D1FAE5'],'RIM'=>['#7C3AED','#EDE9FE'],'BTI'=>['#EA580C','#FED7AA'],'BMI'=>['#0891B2','#CFFAFE'],'BMS'=>['#DB2777','#FCE7F3']];
+    $readyMcData = $ready->map(function($app) use ($companyColors) {
+        $coCode = $app->job?->company?->code;
+        $coCol  = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        return [
+            'app_id'        => $app->id,
+            'name'          => $app->user->name,
+            'initial'       => mb_substr($app->user->name, 0, 1),
+            'email'         => $app->user->email ?? '',
+            'photo'         => $app->user->profile?->photo ? asset('storage/'.$app->user->profile->photo) : null,
+            'job_title'     => $app->job?->title ?? '-',
+            'company_code'  => $coCode,
+            'company_fg'    => $coCol[0],
+            'company_bg'    => $coCol[1],
+            'company_name'  => $app->job?->company?->name ?? '',
+            'mcu_clinic'    => $app->job?->company?->mcu_clinic_name ?? '',
+            'mcu_addr'      => $app->job?->company?->mcu_clinic_address ?? '',
+            'mcu_phone'     => $app->job?->company?->mcu_clinic_phone ?? '',
+        ];
+    })->values();
+
+    $schedMcData = $scheduled->map(function($app) use ($companyColors) {
+        $mcu = $app->medicalCheckup;
+        $emailSentAt = $mcu?->email_sent_at;
+        $isDone = $mcu && $mcu->status === 'completed';
+        $coCode = $app->job?->company?->code;
+        $coCol  = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        return [
+            'app_id'         => $app->id,
+            'mcu_id'         => $mcu?->id,
+            'name'           => $app->user->name,
+            'email'          => $app->user->email ?? '',
+            'job_title'      => $app->job?->title ?? '-',
+            'company_code'   => $coCode,
+            'company_fg'     => $coCol[0],
+            'company_bg'     => $coCol[1],
+            'company_name'   => $app->job?->company?->name ?? '',
+            'clinic_name'    => $mcu?->clinic_name ?? '-',
+            'clinic_phone'   => $mcu?->clinic_phone ?? '',
+            'clinic_address' => $mcu?->clinic_address ?? '',
+            'sched_date'     => $mcu?->scheduled_date ? \Carbon\Carbon::parse($mcu->scheduled_date)->format('d M Y') : '-',
+            'sched_iso'      => $mcu?->scheduled_date ? \Carbon\Carbon::parse($mcu->scheduled_date)->toIso8601String() : null,
+            'sched_raw'      => $mcu?->scheduled_date ? \Carbon\Carbon::parse($mcu->scheduled_date)->format('Y-m-d H:i:s') : '',
+            'email_sent_at'  => $emailSentAt ? \Carbon\Carbon::parse($emailSentAt)->format('d M Y H:i') : null,
+            'email_sent_to'  => $mcu?->email_sent_to,
+            'is_done'        => $isDone,
+            'result'         => $mcu?->result,
+            'letter_url'     => route('hrd.staff.medical.letter', $app->id),
+            'can_select'     => $mcu && !$isDone,
+        ];
+    })->values();
+@endphp
+
 @section('content')
 @php $currentStep = 3; @endphp
 @include('hrd.staff._flow')
@@ -49,7 +104,11 @@
         </button>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffReadyMcGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffReadyMcData = @json($readyMcData);</script>
+    </div>
+    @if(false)
     @if($ready->count() > 0)
     <table id="dt-ready-mc" data-datatable data-no-sort="0,4" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
@@ -103,6 +162,7 @@
     </div>
     @endif
     </div>
+    @endif
 </div>
 
 {{-- ═══ DAFTAR JADWAL MCU — table + bulk email + bulk hasil ═══ --}}
@@ -130,7 +190,11 @@
         </div>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffSchedMcGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffSchedMcData = @json($schedMcData);</script>
+    </div>
+    @if(false)
     @if($scheduled->count() > 0)
     <table id="dt-sched-mc" data-datatable data-no-sort="0,6" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
@@ -213,6 +277,7 @@
     <div class="text-center py-4" style="color:#94A3B8;font-size:13px;">Belum ada jadwal MCU berjalan</div>
     @endif
     </div>
+    @endif
 </div>
 
 
@@ -507,51 +572,55 @@ document.addEventListener('keydown', e => {
 });
 
 // ══════════════════════════════════════════════════════════════
-// BULK SELECT — Ready (Siap MCU) & Sched (Jadwal MCU)
+// BULK SELECT — Ready (Siap MCU) & Sched (Jadwal MCU) — AG Grid backed
 // ══════════════════════════════════════════════════════════════
-function _mcBar(barId, countId, sel, headId) {
-    const checked = document.querySelectorAll(sel + ':checked');
-    const all     = document.querySelectorAll(sel);
-    document.getElementById(countId).textContent = checked.length;
-    document.getElementById(barId).style.display = checked.length > 0 ? 'flex' : 'none';
-    const head = document.getElementById(headId);
-    if (head) {
-        head.checked = checked.length > 0 && checked.length === all.length;
-        head.indeterminate = checked.length > 0 && checked.length < all.length;
-    }
+let _agReadyMcApi = null;
+let _agSchedMcApi = null;
+
+function readyMcUpdate() {
+    const rows = _agReadyMcApi ? _agReadyMcApi.getSelectedRows() : [];
+    const el = document.getElementById('readyMcCount'); if (el) el.textContent = rows.length;
+    const bar = document.getElementById('readyMcBar'); if (bar) bar.style.display = rows.length > 0 ? 'flex' : 'none';
 }
-function readyMcUpdate()    { _mcBar('readyMcBar','readyMcCount','.ready-mc-cb','readyMcAll'); }
-function readyMcToggleAll(c){ document.querySelectorAll('.ready-mc-cb').forEach(x=>x.checked=c.checked); readyMcUpdate(); }
-function readyMcClear()     { document.querySelectorAll('.ready-mc-cb').forEach(x=>x.checked=false); const h=document.getElementById('readyMcAll'); if(h){h.checked=false;h.indeterminate=false;} readyMcUpdate(); }
-function schedMcUpdate()    { _mcBar('schedMcBar','schedMcCount','.sched-mc-cb','schedMcAll'); }
-function schedMcToggleAll(c){ document.querySelectorAll('.sched-mc-cb').forEach(x=>x.checked=c.checked); schedMcUpdate(); }
-function schedMcClear()     { document.querySelectorAll('.sched-mc-cb').forEach(x=>x.checked=false); const h=document.getElementById('schedMcAll'); if(h){h.checked=false;h.indeterminate=false;} schedMcUpdate(); }
+function readyMcClear() { if (_agReadyMcApi) _agReadyMcApi.deselectAll(); readyMcUpdate(); }
+
+function schedMcUpdate() {
+    const rows = _agSchedMcApi ? _agSchedMcApi.getSelectedRows() : [];
+    const el = document.getElementById('schedMcCount'); if (el) el.textContent = rows.length;
+    const bar = document.getElementById('schedMcBar'); if (bar) bar.style.display = rows.length > 0 ? 'flex' : 'none';
+}
+function schedMcClear() { if (_agSchedMcApi) _agSchedMcApi.deselectAll(); schedMcUpdate(); }
 
 // ══════════════════════════════════════════════════════════════
-// BULK MODALS — populate + open
+// BULK MODALS — populate + open (AG Grid)
 // ══════════════════════════════════════════════════════════════
-function _populateMcBulk(prefix, cbsSel, gradAv, idsName) {
-    const checked = Array.from(document.querySelectorAll(cbsSel + ':checked'));
-    if (checked.length === 0) return false;
+function _populateMcBulkFromRows(prefix, rows, gradAv, idsName, idKey) {
+    if (!rows.length) return false;
     const namesEl = document.getElementById('mcbNames-' + prefix);
     const idsEl   = document.getElementById('mcbIds-' + prefix);
     namesEl.innerHTML = ''; idsEl.innerHTML = '';
-    checked.forEach(cb => {
-        const name = cb.dataset.displayName || '?';
-        const job  = cb.dataset.job || '';
+    rows.forEach(r => {
+        const name = r.name || '?';
+        const job  = r.job_title || '';
+        const initial = name.charAt(0).toUpperCase();
         namesEl.insertAdjacentHTML('beforeend',
-            `<span class="mcb-chip" title="${job}"><span class="mcb-chip-av" style="background:${gradAv};">${name.charAt(0).toUpperCase()}</span>${name}</span>`);
+            `<span class="mcb-chip" title="${job}"><span class="mcb-chip-av" style="background:${gradAv};">${initial}</span>${name}</span>`);
         idsEl.insertAdjacentHTML('beforeend',
-            `<input type="hidden" name="${idsName}[]" value="${cb.value}">`);
+            `<input type="hidden" name="${idsName}[]" value="${r[idKey]}">`);
     });
-    document.getElementById('mcbCount-' + prefix).textContent      = checked.length;
-    document.getElementById('mcbNamesCount-' + prefix).textContent = checked.length;
+    document.getElementById('mcbCount-' + prefix).textContent      = rows.length;
+    document.getElementById('mcbNamesCount-' + prefix).textContent = rows.length;
     return true;
 }
 
-function openBulkScheduleMc() { if (_populateMcBulk('sch','.ready-mc-cb','linear-gradient(135deg,#134E4A,#0F766E)','application_ids')) _showStaffPanel('mcbBd-sch','mcbPn-sch'); }
-function openBulkResultMc()   {
-    if (_populateMcBulk('res','.sched-mc-cb','linear-gradient(135deg,#065F46,#059669)','mcu_ids')) {
+function openBulkScheduleMc() {
+    const rows = _agReadyMcApi ? _agReadyMcApi.getSelectedRows() : [];
+    if (_populateMcBulkFromRows('sch', rows, 'linear-gradient(135deg,#134E4A,#0F766E)', 'application_ids', 'app_id'))
+        _showStaffPanel('mcbBd-sch','mcbPn-sch');
+}
+function openBulkResultMc() {
+    const rows = _agSchedMcApi ? _agSchedMcApi.getSelectedRows().filter(r => r.mcu_id && !r.is_done) : [];
+    if (_populateMcBulkFromRows('res', rows, 'linear-gradient(135deg,#065F46,#059669)', 'mcu_ids', 'mcu_id')) {
         _mcbResPicked = null;
         ['mcbOptFit','mcbOptFitNote','mcbOptUnfit'].forEach(id => {
             const el = document.getElementById(id);
@@ -560,6 +629,21 @@ function openBulkResultMc()   {
         _showStaffPanel('mcbBd-res','mcbPn-res');
     }
 }
+
+// Provider for email invite modal compatibility (used by _email-invite-modal partial)
+window._invBulkProvider_mcu = function() {
+    const rows = _agSchedMcApi ? _agSchedMcApi.getSelectedRows() : [];
+    return rows.filter(r => r.mcu_id && !r.is_done).map(r => ({
+        id: r.mcu_id,
+        app_id: r.app_id,
+        displayName: r.name,
+        email: r.email,
+        job: r.job_title,
+        company: r.company_name,
+        scheduledAt: r.sched_raw,
+        location: (r.clinic_name || '') + (r.clinic_address ? ' — ' + r.clinic_address : ''),
+    }));
+};
 
 let _mcbResPicked = null;
 function mcbPickResult(v) {
@@ -714,4 +798,147 @@ function mcbValidateResult(e) {
     'bulkRouteName'   => 'hrd.staff.pass-email.bulk',
     'singleUrlPrefix' => '/hrd/staff/pass-email/',
 ])
+
+{{-- ═══ AG GRID INIT — Ready MCU & Scheduled MCU ═══ --}}
+<script>
+(function() {
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escAttr = s => String(s ?? '').replace(/[<>"'&]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // ============ READY MCU GRID ============
+    const candidateRenderer = (params) => {
+        const r = params.data;
+        const av = r.photo
+            ? `<div class="av" style="background-image:url('${escAttr(r.photo)}');background-size:cover;background-position:center;"></div>`
+            : `<div class="av" style="background:linear-gradient(135deg,#0F766E,#0891B2);">${esc(r.initial)}</div>`;
+        return `<div class="hp-cand">${av}<div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.email)}</div></div></div>`;
+    };
+    const positionRenderer = (params) => `<span style="font-size:13px;color:#374151;">${esc(params.value)}</span>`;
+    const companyRenderer = (params) => {
+        const r = params.data;
+        if (!r.company_code) return '<span class="hp-muted">-</span>';
+        return `<span style="background:${escAttr(r.company_bg)};color:${escAttr(r.company_fg)};font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px;">${esc(r.company_code)}</span>`;
+    };
+    const readyActionRenderer = (params) => {
+        const r = params.data;
+        const safeName = escAttr(r.name).replace(/'/g, "\\'");
+        const safeEmail = escAttr(r.email).replace(/'/g, "\\'");
+        const safeJob  = escAttr(r.job_title).replace(/'/g, "\\'");
+        const safeCl   = escAttr(r.mcu_clinic||'').replace(/'/g, "\\'");
+        const safeAddr = escAttr(r.mcu_addr||'').replace(/'/g, "\\'");
+        const safePh   = escAttr(r.mcu_phone||'').replace(/'/g, "\\'");
+        return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:11px;padding:5px 10px;" onclick="openStaffReview(${r.app_id},'staff_medical','MCU','openMCUModal')"><i class="bi bi-eye me-1"></i>Review</button>
+            <button class="btn btn-sm fw-bold" style="background:#0F766E;color:#fff;border:none;border-radius:8px;font-size:11px;padding:5px 12px;cursor:pointer;" onclick="openMCUModal(${r.app_id},'${safeName}','${safeEmail}','${safeJob}','${safeCl}','${safeAddr}','${safePh}')"><i class="bi bi-calendar-plus me-1"></i>Jadwalkan</button>
+            <button class="btn btn-sm" style="background:#FEF3C7;color:#D97706;border:1px solid #FDE68A;border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" onclick="openStaffSkip(${r.app_id},'${safeName}','staff_medical','MCU')" title="Lewati"><i class="bi bi-skip-forward"></i></button>
+        </div>`;
+    };
+
+    const readyColumnDefs = [
+        { headerCheckboxSelection: true, checkboxSelection: true, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        { headerName: 'Kandidat', field: 'name', minWidth: 240, flex: 1.5, cellRenderer: candidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.email}` },
+        { headerName: 'Posisi', field: 'job_title', minWidth: 200, flex: 1.3, cellRenderer: positionRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Perusahaan', field: 'company_code', minWidth: 130, cellRenderer: companyRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Aksi', minWidth: 280, cellRenderer: readyActionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+    ];
+
+    const readyOpts = {
+        columnDefs: readyColumnDefs, rowData: window._staffReadyMcData || [],
+        defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+        rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+        pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+        rowHeight: 62, headerHeight: 42, floatingFiltersHeight: 38,
+        domLayout: 'autoHeight',
+        getRowId: p => 'sst-mc-ready-' + p.data.app_id,
+        onSelectionChanged: () => readyMcUpdate(),
+        onGridReady: (p) => { _agReadyMcApi = p.api; p.api.sizeColumnsToFit(); },
+        overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><div style="font-size:28px;">⏳</div><div style="font-size:12px;margin-top:6px;">Belum ada kandidat yang siap MCU</div><div style="font-size:11px;margin-top:2px;">Selesaikan tahap assessment terlebih dahulu</div></div>',
+    };
+
+    // ============ SCHEDULED MCU GRID ============
+    const schedCandidateRenderer = (params) => {
+        const r = params.data;
+        const initial = (r.name||'?').charAt(0).toUpperCase();
+        return `<div class="hp-cand"><div class="av" style="background:linear-gradient(135deg,#0E7490,#0891B2);">${esc(initial)}</div><div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.job_title)}</div></div></div>`;
+    };
+    const clinicRenderer = (params) => {
+        const r = params.data;
+        const phone = r.clinic_phone ? `<div style="font-size:11px;color:#64748B;"><i class="bi bi-telephone" style="font-size:10px;"></i> ${esc(r.clinic_phone)}</div>` : '';
+        return `<div><div style="font-size:13px;font-weight:500;">${esc(r.clinic_name)}</div>${phone}</div>`;
+    };
+    const dateRenderer = (params) => `<span style="font-size:13px;font-weight:600;color:#0F766E;">${esc(params.value)}</span>`;
+    const emailStatusRenderer = (params) => {
+        const r = params.data;
+        if (r.email_sent_at) {
+            return `<span title="Dikirim ${escAttr(r.email_sent_at)} ke ${escAttr(r.email_sent_to||'')}" style="background:#D1FAE5;color:#065F46;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-envelope-check-fill" style="font-size:9px;"></i> Terkirim</span>`;
+        }
+        return `<span style="background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-envelope-x" style="font-size:9px;"></i> Belum</span>`;
+    };
+    const statusResultRenderer = (params) => {
+        const r = params.data;
+        if (r.is_done) {
+            if (r.result === 'fit') return `<span style="background:#D1FAE5;color:#065F46;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;">✅ Fit</span>`;
+            if (r.result === 'fit_with_notes') return `<span style="background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;">⚠️ Fit+Catatan</span>`;
+            if (r.result === 'unfit') return `<span style="background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;">❌ Unfit</span>`;
+            return `<span style="background:#F1F5F9;color:#64748B;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;">Selesai</span>`;
+        }
+        if (r.mcu_id) return `<span style="background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-clock" style="font-size:9px;"></i> Dijadwal</span>`;
+        return '<span class="hp-muted">-</span>';
+    };
+    const schedActionRenderer = (params) => {
+        const r = params.data;
+        if (!r.mcu_id || r.is_done) return '<span style="font-size:11px;color:#94A3B8;">Selesai</span>';
+        const safeName = escAttr(r.name).replace(/'/g, "\\'");
+        const safeEmail = escAttr(r.email||'').replace(/'/g, "\\'");
+        const safeJob = escAttr(r.job_title||'').replace(/'/g, "\\'");
+        const safeCompany = escAttr(r.company_name||'').replace(/'/g, "\\'");
+        const safeClinic = escAttr(r.clinic_name||'').replace(/'/g, "\\'");
+        const isResend = !!r.email_sent_at;
+        const btnBg = isResend ? '#F8FAFC' : '#CFFAFE';
+        const btnFg = isResend ? '#64748B' : '#0E7490';
+        const btnBd = isResend ? '#E2E8F0' : '#67E8F9';
+        const icon = isResend ? 'bi-envelope-arrow-up' : 'bi-envelope';
+        const txt  = isResend ? 'Resend' : 'Email';
+        return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm fw-bold" style="background:${btnBg};color:${btnFg};border:1.5px solid ${btnBd};border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" onclick="openInviteEmailSingle_mcu(${r.app_id},'${safeName}','${safeEmail}','${safeJob}','${safeCompany}','${escAttr(r.sched_raw||'')}','${safeClinic}')"><i class="bi ${icon}"></i> ${txt}</button>
+            <button class="btn btn-sm fw-bold" style="background:#059669;color:#fff;border:none;border-radius:7px;font-size:11px;cursor:pointer;" onclick="openHasilMCU(${r.mcu_id})"><i class="bi bi-clipboard-check me-1"></i>Hasil</button>
+            <a href="${escAttr(r.letter_url)}" target="_blank" class="btn btn-sm" style="background:#DBEAFE;color:#2563EB;border-radius:7px;font-size:11px;padding:5px 10px;text-decoration:none;" title="Surat MCU"><i class="bi bi-file-earmark-pdf"></i></a>
+        </div>`;
+    };
+
+    const schedColumnDefs = [
+        { headerCheckboxSelection: true, checkboxSelection: (p) => !!p.data.can_select, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        { headerName: 'Kandidat', field: 'name', minWidth: 200, flex: 1.3, cellRenderer: schedCandidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.job_title}` },
+        { headerName: 'Klinik', field: 'clinic_name', minWidth: 180, flex: 1.2, cellRenderer: clinicRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Tanggal', field: 'sched_date', minWidth: 130, cellRenderer: dateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] }, comparator:(a,b,nA,nB)=> new Date(nA.data.sched_iso||0) - new Date(nB.data.sched_iso||0) },
+        { headerName: 'Email', field: 'email_sent_at', minWidth: 110, cellRenderer: emailStatusRenderer, filter: false, sortable: true },
+        { headerName: 'Status / Hasil', field: 'result', minWidth: 140, cellRenderer: statusResultRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Aksi', minWidth: 250, cellRenderer: schedActionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+    ];
+
+    const schedOpts = {
+        columnDefs: schedColumnDefs, rowData: window._staffSchedMcData || [],
+        defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+        rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+        pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+        rowHeight: 62, headerHeight: 42, floatingFiltersHeight: 38,
+        domLayout: 'autoHeight',
+        getRowId: p => 'sst-mc-sched-' + p.data.app_id,
+        isRowSelectable: (rowNode) => !!rowNode.data?.can_select,
+        onSelectionChanged: () => schedMcUpdate(),
+        onGridReady: (p) => { _agSchedMcApi = p.api; p.api.sizeColumnsToFit(); },
+        overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><div>Belum ada jadwal MCU berjalan</div></div>',
+    };
+
+    function go() {
+        if (!window.agGrid) return;
+        const r = document.getElementById('agStaffReadyMcGrid');
+        if (r) agGrid.createGrid(r, readyOpts);
+        const s = document.getElementById('agStaffSchedMcGrid');
+        if (s) agGrid.createGrid(s, schedOpts);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
+</script>
 @endsection

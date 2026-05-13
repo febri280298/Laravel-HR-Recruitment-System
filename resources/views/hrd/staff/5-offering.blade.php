@@ -1,6 +1,32 @@
 @extends('layouts.app')
 @section('title','Offering Letter Staff')
 @section('page-title','Staff — Tahap 5: Offering Letter')
+
+@php
+    $companyColors = ['BTC'=>['#1D4ED8','#DBEAFE'],'BTP'=>['#059669','#D1FAE5'],'RIM'=>['#7C3AED','#EDE9FE'],'BTI'=>['#EA580C','#FED7AA'],'BMI'=>['#0891B2','#CFFAFE'],'BMS'=>['#DB2777','#FCE7F3']];
+    $olReadyData = $ready->map(function($app) use ($companyColors) {
+        $coCode = $app->job?->company?->code;
+        $coCol = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        return [
+            'app_id'        => $app->id,
+            'name'          => $app->user->name,
+            'initial'       => mb_substr($app->user->name, 0, 1),
+            'email'         => $app->user->email ?? '',
+            'photo'         => $app->user->profile?->photo ? asset('storage/'.$app->user->profile->photo) : null,
+            'job_title'     => $app->job?->title ?? '-',
+            'dept_name'     => $app->job?->department?->name ?? '-',
+            'company_name'  => $app->job?->company?->name ?? '',
+            'company_code'  => $coCode,
+            'company_fg'    => $coCol[0],
+            'company_bg'    => $coCol[1],
+            'salary_min'    => $app->job?->salary_min ?? 0,
+            'salary_max'    => $app->job?->salary_max ?? 0,
+            'applied_date'  => $app->created_at->format('d M Y'),
+            'applied_iso'   => $app->created_at->toIso8601String(),
+        ];
+    })->values();
+@endphp
+
 @section('content')
 @php $currentStep=4; @endphp
 @include('hrd.staff._flow')
@@ -33,16 +59,14 @@
         </button>
     </div>
 
-    <div class="card-body p-0">
-    <table id="dt-ready-ol" data-datatable data-no-sort="0,4" data-empty-message="Belum ada kandidat siap offering letter" class="table mb-0 align-middle w-100">
-        <thead><tr style="background:#F8FAFC;">
-            <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="readyOlAll" onclick="readyOlToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#9333EA;"></th>
-            <th style="padding:10px 16px;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px;">Kandidat</th>
-            <th style="padding:10px 16px;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px;">Posisi</th>
-            <th style="padding:10px 16px;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px;">Departemen</th>
-            <th style="padding:10px 16px;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px;">Tgl Lamar</th>
-            <th style="padding:10px 16px;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px;text-align:center;">Aksi</th>
-        </tr></thead>
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agOlReadyGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._olReadyData = @json($olReadyData);</script>
+    </div>
+</div>
+
+@if(false)
+    <table>
         <tbody>
         @foreach($ready as $app)
         <tr style="border-bottom:1px solid #F1F5F9;">
@@ -84,8 +108,7 @@
         @endforeach
         </tbody>
     </table>
-    </div>
-</div>
+@endif {{-- close ol-ready legacy --}}
 
 {{-- ═══ OFFERING LETTER TERBIT (dengan search, perpage, filter, kirim email) ═══ --}}
 @php
@@ -548,9 +571,13 @@ function _olBar(barId, countId, sel, headId) {
         head.indeterminate = checked.length > 0 && checked.length < all.length;
     }
 }
-function readyOlUpdate()    { _olBar('readyOlBar','readyOlCount','.ready-ol-cb','readyOlAll'); }
-function readyOlToggleAll(c){ document.querySelectorAll('.ready-ol-cb').forEach(x=>x.checked=c.checked); readyOlUpdate(); }
-function readyOlClear()     { document.querySelectorAll('.ready-ol-cb').forEach(x=>x.checked=false); const h=document.getElementById('readyOlAll'); if(h){h.checked=false;h.indeterminate=false;} readyOlUpdate(); }
+let _agOlReadyApi = null;
+function readyOlUpdate() {
+    const rows = _agOlReadyApi ? _agOlReadyApi.getSelectedRows() : [];
+    const c = document.getElementById('readyOlCount'); if (c) c.textContent = rows.length;
+    const b = document.getElementById('readyOlBar'); if (b) b.style.display = rows.length > 0 ? 'flex' : 'none';
+}
+function readyOlClear() { if (_agOlReadyApi) _agOlReadyApi.deselectAll(); readyOlUpdate(); }
 function processedOlUpdate(){ _olBar('processedOlBar','processedOlCount','.processed-ol-cb','processedOlAll'); }
 function processedOlToggleAll(c){ document.querySelectorAll('.processed-ol-cb').forEach(x=>x.checked=c.checked); processedOlUpdate(); }
 function processedOlClear() { document.querySelectorAll('.processed-ol-cb').forEach(x=>x.checked=false); const h=document.getElementById('processedOlAll'); if(h){h.checked=false;h.indeterminate=false;} processedOlUpdate(); }
@@ -559,20 +586,19 @@ function processedOlClear() { document.querySelectorAll('.processed-ol-cb').forE
 // BULK ISSUE OFFERING — populate + open modal
 // ══════════════════════════════════════════════════════════════
 function openBulkIssueOl() {
-    const checked = Array.from(document.querySelectorAll('.ready-ol-cb:checked'));
-    if (checked.length === 0) return;
+    const rows = _agOlReadyApi ? _agOlReadyApi.getSelectedRows() : [];
+    if (rows.length === 0) return;
     const namesEl = document.getElementById('olbNames');
     const idsEl   = document.getElementById('olbIds');
     namesEl.innerHTML = ''; idsEl.innerHTML = '';
 
     let missingSalary = 0;
     const fmt = n => 'Rp ' + new Intl.NumberFormat('id').format(n);
-    checked.forEach(cb => {
-        const name = cb.dataset.displayName || '?';
-        const job  = cb.dataset.job || '-';
-        const sMin = parseInt(cb.dataset.salaryMin || '0', 10);
-        const sMax = parseInt(cb.dataset.salaryMax || '0', 10);
-        // Backend pakai salary_max dulu, fallback ke salary_min
+    rows.forEach(r => {
+        const name = r.name || '?';
+        const job  = r.job_title || '-';
+        const sMin = parseInt(r.salary_min || 0, 10);
+        const sMax = parseInt(r.salary_max || 0, 10);
         const salary = sMax > 0 ? sMax : (sMin > 0 ? sMin : 0);
         const salaryHtml = salary > 0
             ? `<span style="color:#059669;font-weight:700;">${fmt(salary)}</span>`
@@ -590,11 +616,11 @@ function openBulkIssueOl() {
                 <div style="font-size:12px;white-space:nowrap;">${salaryHtml}</div>
             </div>`);
         idsEl.insertAdjacentHTML('beforeend',
-            `<input type="hidden" name="application_ids[]" value="${cb.value}">`);
+            `<input type="hidden" name="application_ids[]" value="${r.app_id}">`);
     });
-    document.getElementById('olbCount').textContent = checked.length;
+    document.getElementById('olbCount').textContent = rows.length;
     document.getElementById('olbSalaryHint').innerHTML = missingSalary > 0
-        ? `⚠️ ${missingSalary} dari ${checked.length} kandidat akan di-skip karena posisi belum punya salary range.`
+        ? `⚠️ ${missingSalary} dari ${rows.length} kandidat akan di-skip karena posisi belum punya salary range.`
         : `Gaji diambil otomatis dari <strong>salary_max</strong> tiap posisi (fallback ke <strong>salary_min</strong>).`;
 
     _showStaffPanel('olbBd','olbPn');
@@ -666,4 +692,67 @@ function openBulkIssueOl() {
     'bulkRouteName'   => 'hrd.staff.pass-email.bulk',
     'singleUrlPrefix' => '/hrd/staff/pass-email/',
 ])
+
+@push('scripts')
+<script>
+(function() {
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escAttr = s => String(s ?? '').replace(/[<>"'&]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    const candidateRenderer = (params) => {
+        const r = params.data;
+        const av = r.photo
+            ? `<div class="av" style="background-image:url('${escAttr(r.photo)}');background-size:cover;background-position:center;"></div>`
+            : `<div class="av" style="background:linear-gradient(135deg,#9333EA,#581C87);">${esc(r.initial)}</div>`;
+        return `<div class="hp-cand">${av}<div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.email)}</div></div></div>`;
+    };
+    const positionRenderer = (params) => {
+        const r = params.data;
+        const badge = r.company_code ? `<span class="b" style="background:${escAttr(r.company_bg)};color:${escAttr(r.company_fg)};font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:6px;">${esc(r.company_code)}</span>` : '';
+        return `<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">${esc(params.value)}${badge}</span>`;
+    };
+    const deptRenderer = (params) => `<span class="hp-text">${esc(params.value)}</span>`;
+    const dateRenderer = (params) => `<span class="hp-muted">${esc(params.value)}</span>`;
+    const actionRenderer = (params) => {
+        const r = params.data;
+        const safeName = escAttr(r.name).replace(/'/g, "\\'");
+        const safeJob  = escAttr(r.job_title).replace(/'/g, "\\'");
+        return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:11px;padding:5px 10px;" onclick="openStaffReview(${r.app_id},'offering','Offering Letter','openOLModal')"><i class="bi bi-eye me-1"></i>Review</button>
+            <button class="btn btn-sm fw-bold" style="background:#9333EA;color:#fff;border:none;border-radius:8px;font-size:11px;padding:5px 12px;cursor:pointer;" onclick="openOLModal(${r.app_id},'${safeName}','${safeJob}',${r.salary_min},${r.salary_max})"><i class="bi bi-envelope-paper me-1"></i>Terbitkan</button>
+            <button class="btn btn-sm" style="background:#FEF3C7;color:#D97706;border:1px solid #FDE68A;border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" title="Lewati" onclick="openStaffSkip(${r.app_id},'${safeName}','offering','Offering Letter')"><i class="bi bi-skip-forward"></i></button>
+        </div>`;
+    };
+
+    const columnDefs = [
+        { headerCheckboxSelection: true, checkboxSelection: true, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        { headerName: 'Kandidat', field: 'name', minWidth: 220, flex: 1.3, cellRenderer: candidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.email}` },
+        { headerName: 'Posisi', field: 'job_title', minWidth: 200, flex: 1.2, cellRenderer: positionRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Departemen', field: 'dept_name', minWidth: 130, cellRenderer: deptRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Tgl Lamar', field: 'applied_date', minWidth: 120, cellRenderer: dateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] }, comparator:(a,b,nA,nB)=> new Date(nA.data.applied_iso) - new Date(nB.data.applied_iso) },
+        { headerName: 'Aksi', minWidth: 240, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+    ];
+
+    const opts = {
+        columnDefs, rowData: window._olReadyData || [],
+        defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+        rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+        pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+        rowHeight: 62, headerHeight: 42, floatingFiltersHeight: 38,
+        domLayout: 'autoHeight',
+        getRowId: p => 'sst-ol-' + p.data.app_id,
+        onSelectionChanged: () => readyOlUpdate(),
+        onGridReady: (p) => { _agOlReadyApi = p.api; p.api.sizeColumnsToFit(); },
+        overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" style="opacity:.4;margin-bottom:8px;"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/></svg><div>Belum ada kandidat siap offering letter</div></div>',
+    };
+
+    function go() {
+        const div = document.getElementById('agOlReadyGrid');
+        if (div && window.agGrid) agGrid.createGrid(div, opts);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
+</script>
+@endpush
 @endsection

@@ -1,6 +1,68 @@
 @extends('layouts.app')
 @section('title','Assessment Staff')
 @section('page-title','Staff — Tahap 3: Assessment')
+
+@php
+    $companyColors = ['BTC'=>['#1D4ED8','#DBEAFE'],'BTP'=>['#059669','#D1FAE5'],'RIM'=>['#7C3AED','#EDE9FE'],'BTI'=>['#EA580C','#FED7AA'],'BMI'=>['#0891B2','#CFFAFE'],'BMS'=>['#DB2777','#FCE7F3']];
+    $readyAsData = $ready->map(function($app) use ($companyColors) {
+        $coCode = $app->job?->company?->code;
+        $coCol  = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        return [
+            'app_id'       => $app->id,
+            'name'         => $app->user->name,
+            'initial'      => mb_substr($app->user->name, 0, 1),
+            'email'        => $app->user->email ?? '',
+            'photo'        => $app->user->profile?->photo ? asset('storage/'.$app->user->profile->photo) : null,
+            'job_title'    => $app->job?->title ?? '-',
+            'company_code' => $coCode,
+            'company_fg'   => $coCol[0],
+            'company_bg'   => $coCol[1],
+            'company_name' => $app->job?->company?->name ?? '',
+            'dept_name'    => $app->job?->department?->name ?? '-',
+            'applied_date' => $app->created_at->format('d M Y'),
+            'applied_iso'  => $app->created_at->toIso8601String(),
+        ];
+    })->values();
+
+    $ongAsData = $ongoing->map(function($app) use ($companyColors) {
+        $sess      = $app->psikotestSessions->first();
+        $expiresAt = $sess?->expires_at;
+        $invSentAt = $sess?->invitation_sent_at;
+        $isExpired = $expiresAt && \Carbon\Carbon::parse($expiresAt)->isPast() && $sess?->status !== 'completed';
+        $coCode    = $app->job?->company?->code;
+        $coCol     = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
+        $passing   = $sess?->package?->passing_score ?? 60;
+        return [
+            'app_id'             => $app->id,
+            'session_id'         => $sess?->id,
+            'has_session'        => (bool) $sess,
+            'name'               => $app->user->name,
+            'email'              => $app->user->email ?? '',
+            'job_title'          => $app->job?->title ?? '-',
+            'company_code'       => $coCode,
+            'company_fg'         => $coCol[0],
+            'company_bg'         => $coCol[1],
+            'company_name'       => $app->job?->company?->name ?? '',
+            'package_title'      => $sess?->package?->title ?? '-',
+            'package_category'   => $sess?->package?->category_label ?? '-',
+            'package_duration'   => $sess?->package?->duration_minutes ?? '-',
+            'passing_score'      => $passing,
+            'deadline_iso'       => $expiresAt ? \Carbon\Carbon::parse($expiresAt)->toIso8601String() : null,
+            'deadline_formatted' => $expiresAt ? \Carbon\Carbon::parse($expiresAt)->format('d M Y H:i') : null,
+            'deadline_raw'       => $expiresAt ? \Carbon\Carbon::parse($expiresAt)->format('Y-m-d H:i:s') : '',
+            'is_expired'         => $isExpired,
+            'status'             => $sess?->status,
+            'inv_sent_at'        => $invSentAt ? \Carbon\Carbon::parse($invSentAt)->format('d M Y H:i') : null,
+            'inv_sent_to'        => $sess?->invitation_sent_to,
+            'score'              => $sess?->score,
+            'result'             => $sess?->result,
+            'is_released'        => $sess?->result_released_at ? true : false,
+            'release_url'        => $sess ? route('hrd.staff.assessment.release', $sess) : null,
+            'csrf'               => csrf_token(),
+        ];
+    })->values();
+@endphp
+
 @section('content')
 @php $currentStep=2; @endphp
 @include('hrd.staff._flow')
@@ -47,7 +109,11 @@
         </button>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffReadyAsGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffReadyAsData = @json($readyAsData);</script>
+    </div>
+    @if(false)
     <table id="dt-ready-as" data-datatable data-no-sort="0,5" data-empty-message="Semua kandidat sudah dijadwalkan" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
             <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="readyAsAll" onclick="readyAsToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#D97706;"></th>
@@ -98,6 +164,7 @@
         </tbody>
     </table>
     </div>
+    @endif
 </div>
 
 {{-- ══ ASSESSMENT BERJALAN ══ --}}
@@ -126,7 +193,11 @@
         </div>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body" style="padding:14px 18px 18px;">
+        <div id="agStaffOngAsGrid" class="ag-theme-quartz hp-grid" style="width:100%;min-height:180px;"></div>
+        <script>window._staffOngAsData = @json($ongAsData);</script>
+    </div>
+    @if(false)
     <table id="dt-ong-as" data-datatable data-no-sort="0,7" data-empty-message="Belum ada assessment berjalan" class="table mb-0 align-middle w-100">
         <thead><tr style="background:#F8FAFC;">
             <th style="padding:10px 12px;width:34px;"><input type="checkbox" id="ongAsAll" onclick="ongAsToggleAll(this)" style="width:16px;height:16px;cursor:pointer;accent-color:#D97706;"></th>
@@ -238,6 +309,7 @@
         </tbody>
     </table>
     </div>
+    @endif
 </div>
 
 {{-- ══ HISTORY ══ --}}
@@ -396,56 +468,59 @@ document.addEventListener('keydown',e=>{
 });
 
 // ══════════════════════════════════════════════════════════════
-// BULK SELECT — Ready (Siap Assessment) & Ongoing
+// BULK SELECT — Ready (Siap Assessment) & Ongoing — AG Grid backed
 // ══════════════════════════════════════════════════════════════
-function _asBar(barId, countId, sel, headId) {
-    const checked = document.querySelectorAll(sel + ':checked');
-    const all     = document.querySelectorAll(sel);
-    document.getElementById(countId).textContent = checked.length;
-    document.getElementById(barId).style.display = checked.length > 0 ? 'flex' : 'none';
-    const head = document.getElementById(headId);
-    if (head) {
-        head.checked = checked.length > 0 && checked.length === all.length;
-        head.indeterminate = checked.length > 0 && checked.length < all.length;
-    }
+let _agReadyAsApi = null;
+let _agOngAsApi   = null;
+
+function readyAsUpdate() {
+    const rows = _agReadyAsApi ? _agReadyAsApi.getSelectedRows() : [];
+    const el = document.getElementById('readyAsCount'); if (el) el.textContent = rows.length;
+    const bar = document.getElementById('readyAsBar'); if (bar) bar.style.display = rows.length > 0 ? 'flex' : 'none';
 }
-function readyAsUpdate()   { _asBar('readyAsBar','readyAsCount','.ready-as-cb','readyAsAll'); }
-function readyAsToggleAll(c){ document.querySelectorAll('.ready-as-cb').forEach(x=>x.checked=c.checked); readyAsUpdate(); }
-function readyAsClear()    { document.querySelectorAll('.ready-as-cb').forEach(x=>x.checked=false); const h=document.getElementById('readyAsAll'); if(h){h.checked=false;h.indeterminate=false;} readyAsUpdate(); }
-function ongAsUpdate()     { _asBar('ongAsBar','ongAsCount','.ong-as-cb','ongAsAll'); }
-function ongAsToggleAll(c) { document.querySelectorAll('.ong-as-cb').forEach(x=>x.checked=c.checked); ongAsUpdate(); }
-function ongAsClear()      { document.querySelectorAll('.ong-as-cb').forEach(x=>x.checked=false); const h=document.getElementById('ongAsAll'); if(h){h.checked=false;h.indeterminate=false;} ongAsUpdate(); }
+function readyAsClear() { if (_agReadyAsApi) _agReadyAsApi.deselectAll(); readyAsUpdate(); }
+
+function ongAsUpdate() {
+    const rows = _agOngAsApi ? _agOngAsApi.getSelectedRows() : [];
+    const el = document.getElementById('ongAsCount'); if (el) el.textContent = rows.length;
+    const bar = document.getElementById('ongAsBar'); if (bar) bar.style.display = rows.length > 0 ? 'flex' : 'none';
+}
+function ongAsClear() { if (_agOngAsApi) _agOngAsApi.deselectAll(); ongAsUpdate(); }
 
 
 // ══════════════════════════════════════════════════════════════
-// BULK MODALS — populate + open
+// BULK MODALS — populate + open (AG Grid)
 // ══════════════════════════════════════════════════════════════
-function _populateAsBulk(prefix, cbsSel, gradAv, idsName) {
-    const checked = Array.from(document.querySelectorAll(cbsSel + ':checked'));
-    if (checked.length === 0) return false;
+function _populateAsBulkFromRows(prefix, rows, gradAv, idsName, idKey) {
+    if (!rows.length) return false;
     const namesEl = document.getElementById('asbNames-' + prefix);
     const idsEl   = document.getElementById('asbIds-' + prefix);
     namesEl.innerHTML = ''; idsEl.innerHTML = '';
-    checked.forEach(cb => {
-        const name = cb.dataset.displayName || '?';
-        const job  = cb.dataset.job || '';
+    rows.forEach(r => {
+        const name = r.name || '?';
+        const job  = r.job_title || '';
+        const initial = name.charAt(0).toUpperCase();
         namesEl.insertAdjacentHTML('beforeend',
-            `<span class="sib-chip" title="${job}"><span class="sib-chip-av" style="background:${gradAv};">${name.charAt(0).toUpperCase()}</span>${name}</span>`);
+            `<span class="sib-chip" title="${job}"><span class="sib-chip-av" style="background:${gradAv};">${initial}</span>${name}</span>`);
         idsEl.insertAdjacentHTML('beforeend',
-            `<input type="hidden" name="${idsName}[]" value="${cb.value}">`);
+            `<input type="hidden" name="${idsName}[]" value="${r[idKey]}">`);
     });
-    document.getElementById('asbCount-' + prefix).textContent      = checked.length;
-    document.getElementById('asbNamesCount-' + prefix).textContent = checked.length;
+    document.getElementById('asbCount-' + prefix).textContent      = rows.length;
+    document.getElementById('asbNamesCount-' + prefix).textContent = rows.length;
     return true;
 }
 
-function openBulkScheduleAs() { if (_populateAsBulk('sch','.ready-as-cb','linear-gradient(135deg,#92400E,#D97706)','application_ids')) _showStaffPanel('asbBd-sch','asbPn-sch'); }
+function openBulkScheduleAs() {
+    const rows = _agReadyAsApi ? _agReadyAsApi.getSelectedRows() : [];
+    if (_populateAsBulkFromRows('sch', rows, 'linear-gradient(135deg,#92400E,#D97706)', 'application_ids', 'app_id'))
+        _showStaffPanel('asbBd-sch','asbPn-sch');
+}
 
 // Bulk release — submit langsung tanpa modal (cuma konfirmasi)
 function bulkReleaseAs() {
-    const checked = Array.from(document.querySelectorAll('.ong-as-cb:checked'));
-    if (checked.length === 0) return;
-    if (!confirm('Release hasil ' + checked.length + ' kandidat ke rekapan?\n\nHanya sesi yang sudah selesai dikerjakan & belum di-release yang akan diproses. Kandidat akan melihat hasilnya di portal.')) return;
+    const rows = _agOngAsApi ? _agOngAsApi.getSelectedRows() : [];
+    if (rows.length === 0) return;
+    if (!confirm('Release hasil ' + rows.length + ' kandidat ke rekapan?\n\nHanya sesi yang sudah selesai dikerjakan & belum di-release yang akan diproses. Kandidat akan melihat hasilnya di portal.')) return;
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = '{{ route("hrd.staff.assessment.bulk-release") }}';
@@ -453,23 +528,39 @@ function bulkReleaseAs() {
     const csrf = document.createElement('input');
     csrf.type='hidden'; csrf.name='_token'; csrf.value='{{ csrf_token() }}';
     form.appendChild(csrf);
-    checked.forEach(cb => {
+    rows.forEach(r => {
+        if (!r.session_id) return;
         const i = document.createElement('input');
-        i.type='hidden'; i.name='session_ids[]'; i.value=cb.value;
+        i.type='hidden'; i.name='session_ids[]'; i.value=r.session_id;
         form.appendChild(i);
     });
     document.body.appendChild(form);
     form.submit();
 }
 
-function openBulkResultAs()   {
-    if (_populateAsBulk('res','.ong-as-cb','linear-gradient(135deg,#92400E,#D97706)','session_ids')) {
-        // Reset picked
+function openBulkResultAs() {
+    const rows = _agOngAsApi ? _agOngAsApi.getSelectedRows().filter(r => r.session_id) : [];
+    if (_populateAsBulkFromRows('res', rows, 'linear-gradient(135deg,#92400E,#D97706)', 'session_ids', 'session_id')) {
         _asbResPicked = null;
         ['asbOptPass','asbOptFail'].forEach(id => { const el = document.getElementById(id); el.style.background=''; el.style.borderColor=''; });
         _showStaffPanel('asbBd-res','asbPn-res');
     }
 }
+
+// Provider for email invite modal compatibility (used by _email-invite-modal partial)
+window._invBulkProvider_asm = function() {
+    const rows = _agOngAsApi ? _agOngAsApi.getSelectedRows() : [];
+    return rows.filter(r => r.session_id).map(r => ({
+        id: r.session_id,
+        app_id: r.app_id,
+        displayName: r.name,
+        email: r.email,
+        job: r.job_title,
+        company: r.company_name,
+        scheduledAt: r.deadline_raw,
+        deadline: r.deadline_raw,
+    }));
+};
 let _asbResPicked = null;
 function asbPickResult(v) {
     _asbResPicked = v;
@@ -613,5 +704,187 @@ function asbValidateResult(e) {
     'bulkRouteName'   => 'hrd.staff.pass-email.bulk',
     'singleUrlPrefix' => '/hrd/staff/pass-email/',
 ])
+
+{{-- ═══ AG GRID INIT — Ready Assessment ═══ --}}
+<script>
+(function() {
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escAttr = s => String(s ?? '').replace(/[<>"'&]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    const candidateRenderer = (params) => {
+        const r = params.data;
+        const av = r.photo
+            ? `<div class="av" style="background-image:url('${escAttr(r.photo)}');background-size:cover;background-position:center;"></div>`
+            : `<div class="av" style="background:linear-gradient(135deg,#D97706,#92400E);">${esc(r.initial)}</div>`;
+        return `<div class="hp-cand">${av}<div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.email)}</div></div></div>`;
+    };
+    const positionRenderer = (params) => {
+        const r = params.data;
+        const badge = r.company_code
+            ? `<span style="background:${escAttr(r.company_bg)};color:${escAttr(r.company_fg)};font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:6px;">${esc(r.company_code)}</span>`
+            : '';
+        return `<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:13px;">${esc(r.job_title)}</span>${badge}</div>`;
+    };
+    const deptRenderer = (params) => `<span class="hp-text">${esc(params.value)}</span>`;
+    const dateRenderer = (params) => `<span class="hp-muted">${esc(params.value)}</span>`;
+    const actionRenderer = (params) => {
+        const r = params.data;
+        const safeName = escAttr(r.name).replace(/'/g, "\\'");
+        const safeJob  = escAttr(r.job_title).replace(/'/g, "\\'");
+        return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:11px;padding:5px 10px;" onclick="openStaffReview(${r.app_id},'assessment','Assessment','openAssmtModal')"><i class="bi bi-eye me-1"></i>Review</button>
+            <button class="btn btn-sm fw-bold" style="background:#D97706;color:#fff;border:none;border-radius:8px;font-size:11px;padding:5px 12px;cursor:pointer;" onclick="openAssmtModal(${r.app_id},'${safeName}','${safeJob}')"><i class="bi bi-calendar-plus me-1"></i>Jadwalkan</button>
+            <button class="btn btn-sm" style="background:#FEF3C7;color:#D97706;border:1px solid #FDE68A;border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" onclick="openStaffSkip(${r.app_id},'${safeName}','assessment','Assessment')" title="Lewati"><i class="bi bi-skip-forward"></i></button>
+        </div>`;
+    };
+
+    const columnDefs = [
+        { headerCheckboxSelection: true, checkboxSelection: true, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        { headerName: 'Kandidat', field: 'name', minWidth: 240, flex: 1.5, cellRenderer: candidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.email}` },
+        { headerName: 'Posisi', field: 'job_title', minWidth: 200, flex: 1.3, cellRenderer: positionRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Departemen', field: 'dept_name', minWidth: 140, flex: 1, cellRenderer: deptRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Tgl Lamar', field: 'applied_date', minWidth: 120, cellRenderer: dateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] }, comparator:(a,b,nA,nB)=> new Date(nA.data.applied_iso) - new Date(nB.data.applied_iso) },
+        { headerName: 'Aksi', minWidth: 280, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+    ];
+
+    const opts = {
+        columnDefs, rowData: window._staffReadyAsData || [],
+        defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+        rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+        pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+        rowHeight: 62, headerHeight: 42, floatingFiltersHeight: 38,
+        domLayout: 'autoHeight',
+        getRowId: p => 'sst-as-ready-' + p.data.app_id,
+        onSelectionChanged: () => readyAsUpdate(),
+        onGridReady: (p) => { _agReadyAsApi = p.api; p.api.sizeColumnsToFit(); },
+        overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><div>Semua kandidat sudah dijadwalkan</div></div>',
+    };
+
+    function go() {
+        const div = document.getElementById('agStaffReadyAsGrid');
+        if (div && window.agGrid) agGrid.createGrid(div, opts);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
+</script>
+
+{{-- ═══ AG GRID INIT — Ongoing Assessment ═══ --}}
+<script>
+(function() {
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const escAttr = s => String(s ?? '').replace(/[<>"'&]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    const candidateRenderer = (params) => {
+        const r = params.data;
+        const initial = (r.name||'?').charAt(0).toUpperCase();
+        return `<div class="hp-cand"><div class="av" style="background:linear-gradient(135deg,#0E7490,#0891B2);">${esc(initial)}</div><div class="meta"><div class="nm">${esc(r.name)}</div><div class="em">${esc(r.job_title)}</div></div></div>`;
+    };
+    const packageRenderer = (params) => {
+        const r = params.data;
+        return `<div><div style="font-size:13px;font-weight:500;">${esc(r.package_title)}</div><div style="font-size:11px;color:#94A3B8;">${esc(r.package_category)} · ${esc(r.package_duration)} mnt</div></div>`;
+    };
+    const deadlineRenderer = (params) => {
+        const r = params.data;
+        if (!r.deadline_formatted) return '<span class="hp-muted">-</span>';
+        const color = r.is_expired ? '#DC2626' : '#1E293B';
+        const extra = r.is_expired ? `<div style="font-size:10.5px;color:#DC2626;">⚠ Lewat batas</div>` : '';
+        return `<div style="font-size:12.5px;font-weight:600;color:${color};">${esc(r.deadline_formatted)}${extra}</div>`;
+    };
+    const progressRenderer = (params) => {
+        const r = params.data;
+        if (r.status === 'pending') {
+            return `<span style="background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-hourglass" style="font-size:10px;"></i> Belum dimulai</span>`;
+        }
+        if (r.status === 'in_progress') {
+            return `<span style="background:#DBEAFE;color:#1D4ED8;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-pencil-square" style="font-size:10px;"></i> Sedang dikerjakan</span>`;
+        }
+        if (r.status === 'completed') {
+            const releaseBadge = r.is_released
+                ? `<span style="background:#E0E7FF;color:#3730A3;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;"><i class="bi bi-eye-fill" style="font-size:9px;"></i> Released</span>`
+                : `<span style="background:#FEF3C7;color:#92400E;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;"><i class="bi bi-eye-slash-fill" style="font-size:9px;"></i> Belum di-release</span>`;
+            return `<div style="display:flex;flex-direction:column;gap:4px;"><span style="background:#D1FAE5;color:#065F46;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-check2-circle" style="font-size:10px;"></i> Selesai</span>${releaseBadge}</div>`;
+        }
+        return '<span class="hp-muted">-</span>';
+    };
+    const emailRenderer = (params) => {
+        const r = params.data;
+        if (r.inv_sent_at) {
+            return `<span title="Dikirim ${escAttr(r.inv_sent_at)} ke ${escAttr(r.inv_sent_to||'')}" style="background:#D1FAE5;color:#065F46;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-envelope-check-fill" style="font-size:9px;"></i> Terkirim</span>`;
+        }
+        return `<span style="background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;"><i class="bi bi-envelope-x" style="font-size:9px;"></i> Belum</span>`;
+    };
+    const scoreRenderer = (params) => {
+        const r = params.data;
+        if (r.score === null || r.score === undefined || r.status !== 'completed') return '<span class="hp-muted">-</span>';
+        const color = (r.score >= r.passing_score) ? '#059669' : '#DC2626';
+        const label = r.result === 'pass' ? '✓ Lulus' : '✗ Tidak lulus';
+        return `<div><span style="font-size:14px;font-weight:700;color:${color};">${esc(r.score)}%</span><div style="font-size:9.5px;color:#94A3B8;margin-top:1px;">${esc(label)}</div></div>`;
+    };
+    const actionRenderer = (params) => {
+        const r = params.data;
+        if (!r.has_session) return '<span style="font-size:11px;color:#94A3B8;">-</span>';
+        const safeName = escAttr(r.name).replace(/'/g, "\\'");
+        const safeEmail = escAttr(r.email||'').replace(/'/g, "\\'");
+        const safeJob = escAttr(r.job_title||'').replace(/'/g, "\\'");
+        const safeCompany = escAttr(r.company_name||'').replace(/'/g, "\\'");
+        if (r.status === 'completed' && !r.is_released) {
+            const confirmMsg = `Release hasil ke ${safeName}?\\nSkor: ${r.score}% — ${r.result === 'pass' ? 'LULUS' : 'TIDAK LULUS'}\\n\\nKandidat akan melihat hasilnya di portal.`;
+            return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+                <form method="POST" action="${escAttr(r.release_url)}" style="display:inline;" onsubmit="return confirm('${confirmMsg}')">
+                    <input type="hidden" name="_token" value="${escAttr(r.csrf)}">
+                    <button type="submit" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#065F46,#059669);color:#fff;border-radius:7px;font-size:11px;border:none;box-shadow:0 2px 6px rgba(5,150,105,.25);"><i class="bi bi-send-check-fill me-1"></i>Release</button>
+                </form>
+                <button class="btn btn-sm fw-bold" style="background:#D97706;color:#fff;border:none;border-radius:7px;font-size:11px;cursor:pointer;" onclick="openHasilAssmt(${r.session_id})" title="Override hasil sebelum release"><i class="bi bi-pencil"></i></button>
+            </div>`;
+        }
+        if (r.status !== 'completed') {
+            const isResend = !!r.inv_sent_at;
+            const btnBg = isResend ? '#F8FAFC' : '#CFFAFE';
+            const btnFg = isResend ? '#64748B' : '#0E7490';
+            const btnBd = isResend ? '#E2E8F0' : '#67E8F9';
+            const icon = isResend ? 'bi-envelope-arrow-up' : 'bi-envelope';
+            const txt  = isResend ? 'Resend' : 'Email';
+            return `<div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm fw-bold" style="background:${btnBg};color:${btnFg};border:1.5px solid ${btnBd};border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer;" onclick="openInviteEmailSingle_asm(${r.app_id},'${safeName}','${safeEmail}','${safeJob}','${safeCompany}','${escAttr(r.deadline_raw||'')}','')"><i class="bi ${icon}"></i> ${txt}</button>
+                <button class="btn btn-sm fw-bold" style="background:#D97706;color:#fff;border:none;border-radius:7px;font-size:11px;cursor:pointer;" onclick="openHasilAssmt(${r.session_id})" title="Override hasil manual"><i class="bi bi-check2 me-1"></i>Override</button>
+            </div>`;
+        }
+        return '<span style="font-size:11px;color:#94A3B8;">Released</span>';
+    };
+
+    const columnDefs = [
+        { headerCheckboxSelection: true, checkboxSelection: (p) => !!p.data.has_session, width: 56, minWidth: 56, maxWidth: 56, pinned: 'left', headerName: '', sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true, cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        { headerName: 'Kandidat', field: 'name', minWidth: 200, flex: 1.3, cellRenderer: candidateRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'], debounceMs:200 }, valueGetter: p => `${p.data.name} ${p.data.job_title}` },
+        { headerName: 'Paket', field: 'package_title', minWidth: 180, flex: 1.2, cellRenderer: packageRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Deadline', field: 'deadline_formatted', minWidth: 150, cellRenderer: deadlineRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] }, comparator:(a,b,nA,nB)=> new Date(nA.data.deadline_iso||0) - new Date(nB.data.deadline_iso||0) },
+        { headerName: 'Progress', field: 'status', minWidth: 150, cellRenderer: progressRenderer, filter: 'agTextColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Email', field: 'inv_sent_at', minWidth: 110, cellRenderer: emailRenderer, filter: false, sortable: true },
+        { headerName: 'Skor', field: 'score', minWidth: 100, cellRenderer: scoreRenderer, filter: 'agNumberColumnFilter', filterParams: { buttons:['clear'] } },
+        { headerName: 'Aksi', minWidth: 220, cellRenderer: actionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+    ];
+
+    const opts = {
+        columnDefs, rowData: window._staffOngAsData || [],
+        defaultColDef: { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true },
+        rowSelection: 'multiple', suppressRowClickSelection: true, animateRows: true,
+        pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
+        rowHeight: 72, headerHeight: 42, floatingFiltersHeight: 38,
+        domLayout: 'autoHeight',
+        getRowId: p => 'sst-as-ong-' + p.data.app_id,
+        isRowSelectable: (rowNode) => !!rowNode.data?.has_session,
+        onSelectionChanged: () => ongAsUpdate(),
+        onGridReady: (p) => { _agOngAsApi = p.api; p.api.sizeColumnsToFit(); },
+        overlayNoRowsTemplate: '<div style="padding:40px;text-align:center;color:#94A3B8;"><div>Belum ada assessment berjalan</div></div>',
+    };
+
+    function go() {
+        const div = document.getElementById('agStaffOngAsGrid');
+        if (div && window.agGrid) agGrid.createGrid(div, opts);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
+</script>
 @endpush
 @endsection
