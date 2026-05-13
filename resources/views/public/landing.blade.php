@@ -152,6 +152,19 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 /* Fade-up */
 .fade-up{opacity:0;transform:translateY(36px);transition:opacity .65s ease,transform .65s ease;}
 .fade-up.visible{opacity:1;transform:translateY(0);}
+
+/* Language toggle (ID ↔ EN) — class-based, no reload */
+.lang-en{display:none;}
+body.lang-en .lang-id{display:none;}
+body.lang-en .lang-en{display:inline;}
+.lang-toggle{display:inline-flex;align-items:center;gap:6px;background:rgba(8,145,178,.08);border:1.5px solid rgba(8,145,178,.22);color:var(--cyan);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.lang-toggle:hover{background:rgba(8,145,178,.15);border-color:rgba(8,145,178,.4);}
+.lang-toggle .lt-active{color:var(--navy);font-weight:800;}
+.lang-toggle .lt-sep{opacity:.4;font-weight:400;}
+body.lang-en .lang-toggle .lt-id{color:var(--cyan);font-weight:700;}
+body.lang-en .lang-toggle .lt-en{color:var(--navy);font-weight:800;}
+body:not(.lang-en) .lang-toggle .lt-id{color:var(--navy);font-weight:800;}
+body:not(.lang-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </style>
 </head>
 <body>
@@ -177,13 +190,17 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
   </button>
   <div class="collapse navbar-collapse" id="navMain">
     <ul class="navbar-nav mx-auto gap-1">
-      <li class="nav-item"><a class="nav-link" href="#fitur">Fitur</a></li>
-      <li class="nav-item"><a class="nav-link" href="#alur">Alur Rekrutmen</a></li>
-      <li class="nav-item"><a class="nav-link" href="{{ route('public.jobs') }}">Lowongan</a></li>
+      <li class="nav-item"><a class="nav-link" href="#fitur"><span class="lang-id">Fitur</span><span class="lang-en">Features</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="#alur"><span class="lang-id">Alur Rekrutmen</span><span class="lang-en">Recruitment Flow</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ route('public.jobs') }}"><span class="lang-id">Lowongan</span><span class="lang-en">Jobs</span></a></li>
     </ul>
     <div class="d-flex gap-2 align-items-center mt-2 mt-lg-0">
-      <a href="{{ route('login') }}" class="btn-login">Masuk</a>
-      <a href="{{ route('register') }}" class="btn-register">Daftar Sekarang</a>
+      <button type="button" id="langToggle" class="lang-toggle" title="Switch language / Ganti bahasa">
+        <i class="bi bi-translate" style="font-size:12px;"></i>
+        <span class="lt-id">ID</span><span class="lt-sep">/</span><span class="lt-en">EN</span>
+      </button>
+      <a href="{{ route('login') }}" class="btn-login"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span></a>
+      <a href="{{ route('register') }}" class="btn-register"><span class="lang-id">Daftar Sekarang</span><span class="lang-en">Register Now</span></a>
     </div>
   </div>
 </div>
@@ -200,17 +217,29 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
         @php $cms = \App\Models\CmsContent::section('hero') ?? null; @endphp
         <div class="hero-tag"><span class="pdot"></span>Bonecom Career Portal</div>
         <h1 class="hero-title">
-          Building the<br>
-          <span class="ao">Next Generation</span><br>
-          Workforce
+          <span class="lang-id">
+            Membangun<br>
+            <span class="ao">Tenaga Kerja</span><br>
+            Generasi Baru
+          </span>
+          <span class="lang-en">
+            Building the<br>
+            <span class="ao">Next Generation</span><br>
+            Workforce
+          </span>
         </h1>
-        <p class="hero-sub">We connect great talent with great companies and build a stronger future together through innovation and opportunity.</p>
+        <p class="hero-sub">
+          <span class="lang-id">Kami menghubungkan talenta terbaik dengan perusahaan terkemuka, membangun masa depan yang lebih kuat melalui inovasi dan peluang.</span>
+          <span class="lang-en">We connect great talent with great companies and build a stronger future together through innovation and opportunity.</span>
+        </p>
         <div class="d-flex gap-3 flex-wrap mb-4">
           <a href="{{ route('register') }}" class="btn-primary-hero">
-            Bright Futures Start Here <i class="bi bi-arrow-up-right"></i>
+            <span class="lang-id">Awali Masa Depan Cerah</span><span class="lang-en">Bright Futures Start Here</span>
+            <i class="bi bi-arrow-up-right"></i>
           </a>
           <a href="{{ route('public.jobs') }}" class="btn-secondary-hero">
-            <i class="bi bi-search"></i> Explore Jobs
+            <i class="bi bi-search"></i>
+            <span class="lang-id">Jelajahi Lowongan</span><span class="lang-en">Explore Jobs</span>
           </a>
         </div>
         <div class="d-flex align-items-center gap-3">
@@ -220,8 +249,13 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
             @endforeach
           </div>
           <div>
-            <div style="font-size:13px;font-weight:700;color:var(--navy);">{{ number_format(max(\App\Models\Application::count(), 2400)) }}+ Active Talents</div>
-            <div style="font-size:11px;color:#94A3B8;">Ready to build the future</div>
+            <div style="font-size:13px;font-weight:700;color:var(--navy);">
+              {{ number_format(max(\App\Models\Application::count(), 2400)) }}+
+              <span class="lang-id">Talenta Aktif</span><span class="lang-en">Active Talents</span>
+            </div>
+            <div style="font-size:11px;color:#94A3B8;">
+              <span class="lang-id">Siap membangun masa depan</span><span class="lang-en">Ready to build the future</span>
+            </div>
           </div>
         </div>
       </div>
@@ -230,8 +264,14 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
       <div class="col-lg-6 fade-up" style="transition-delay:.18s;">
         <div class="dash-card">
           <div class="jobs-card-hdr">
-            <div class="jobs-card-title">Lowongan Kerja yang Lagi Open</div>
-            <a href="{{ route('public.jobs') }}" class="jobs-card-link">View All Jobs <i class="bi bi-arrow-up-right"></i></a>
+            <div class="jobs-card-title">
+              <span class="lang-id">Lowongan Kerja yang Lagi Open</span>
+              <span class="lang-en">Currently Open Positions</span>
+            </div>
+            <a href="{{ route('public.jobs') }}" class="jobs-card-link">
+              <span class="lang-id">Lihat Semua</span><span class="lang-en">View All Jobs</span>
+              <i class="bi bi-arrow-up-right"></i>
+            </a>
           </div>
 
           @php
@@ -263,7 +303,8 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
           @empty
             <div style="text-align:center;padding:30px 16px;color:#94A3B8;font-size:13px;">
               <i class="bi bi-briefcase" style="font-size:28px;color:#CBD5E1;display:block;margin-bottom:8px;"></i>
-              Belum ada lowongan terbuka saat ini
+              <span class="lang-id">Belum ada lowongan terbuka saat ini</span>
+              <span class="lang-en">No open positions at the moment</span>
             </div>
           @endforelse
 
@@ -272,14 +313,18 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
               <div class="mini-s-ic blue"><i class="bi bi-briefcase-fill"></i></div>
               <div>
                 <div class="ms-num">{{ \App\Models\JobPosition::where('status','active')->count() }}</div>
-                <div class="ms-lbl">Open Positions</div>
+                <div class="ms-lbl">
+                  <span class="lang-id">Posisi Terbuka</span><span class="lang-en">Open Positions</span>
+                </div>
               </div>
             </div>
             <div class="mini-s">
               <div class="mini-s-ic green"><i class="bi bi-people-fill"></i></div>
               <div>
                 <div class="ms-num">{{ \App\Models\Application::whereNotIn('status',['rejected','withdrawn'])->count() }}</div>
-                <div class="ms-lbl">Active Applicants</div>
+                <div class="ms-lbl">
+                  <span class="lang-id">Pelamar Aktif</span><span class="lang-en">Active Applicants</span>
+                </div>
               </div>
             </div>
           </div>
@@ -294,14 +339,14 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
   <div class="container">
     <div class="d-flex align-items-center justify-content-center flex-wrap gap-2">
       @foreach([
-        [\App\Models\Application::count().'+','Pelamar Aktif'],
-        [$jobs->count(),'Lowongan Tersedia'],
-        [\App\Models\Company::where('is_active',true)->count(),'Perusahaan Mitra'],
-        [\App\Models\Application::where('status','hired')->count(),'Karyawan Diterima'],
+        [\App\Models\Application::count().'+', 'Pelamar Aktif',     'Active Applicants'],
+        [$jobs->count(),                       'Lowongan Tersedia', 'Open Jobs'],
+        [\App\Models\Company::where('is_active',true)->count(), 'Perusahaan Mitra', 'Partner Companies'],
+        [\App\Models\Application::where('status','hired')->count(), 'Karyawan Diterima', 'Hired'],
       ] as $s)
       <div class="stat-item px-4">
         <div class="stat-num">{{ $s[0] }}</div>
-        <div class="stat-lbl">{{ $s[1] }}</div>
+        <div class="stat-lbl"><span class="lang-id">{{ $s[1] }}</span><span class="lang-en">{{ $s[2] }}</span></div>
       </div>
       <div class="stat-div d-none d-md-block"></div>
       @endforeach
@@ -313,26 +358,34 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 <section class="features" id="fitur">
   <div class="container">
     <div class="text-center mb-5 fade-up">
-      <div class="sec-tag mx-auto"><i class="bi bi-stars me-1"></i>Fitur Platform</div>
-      <h2 class="sec-title mt-2">Semua yang Anda Butuhkan<br>dalam Satu Platform</h2>
-      <p class="sec-sub mx-auto mt-2">Kelola proses rekrutmen dari awal hingga akhir dengan fitur lengkap yang mudah digunakan.</p>
+      <div class="sec-tag mx-auto"><i class="bi bi-stars me-1"></i>
+        <span class="lang-id">Fitur Platform</span><span class="lang-en">Platform Features</span>
+      </div>
+      <h2 class="sec-title mt-2">
+        <span class="lang-id">Semua yang Anda Butuhkan<br>dalam Satu Platform</span>
+        <span class="lang-en">Everything You Need<br>in One Platform</span>
+      </h2>
+      <p class="sec-sub mx-auto mt-2">
+        <span class="lang-id">Kelola proses rekrutmen dari awal hingga akhir dengan fitur lengkap yang mudah digunakan.</span>
+        <span class="lang-en">Manage your recruitment from start to finish with comprehensive, easy-to-use features.</span>
+      </p>
     </div>
     <div class="row g-4">
       @foreach([
-        ['fi-o','bi-trophy-fill','Ranking Kandidat','Sistem penilaian otomatis membantu HR menemukan kandidat terbaik berdasarkan kriteria yang ditentukan perusahaan.'],
-        ['fi-c','bi-credit-card-2-front-fill','OCR Dokumen','Ekstraksi data dari KTP dan dokumen kandidat secara otomatis untuk mempercepat proses administrasi.'],
-        ['fi-b','bi-graph-up-arrow','Laporan & Analitik','Pantau seluruh proses rekrutmen dengan laporan real-time yang mudah dipahami oleh tim HR.'],
-        ['fi-p','bi-person-lines-fill','Manajemen Kandidat','Kelola data seluruh pelamar dalam satu sistem terpusat dari lamaran hingga keputusan akhir.'],
-        ['fi-o','bi-envelope-check-fill','Notifikasi Otomatis','Kirim undangan interview, jadwal assessment, dan pengumuman hasil via email & WhatsApp langsung.'],
-        ['fi-c','bi-building','Multi Perusahaan','Satu platform untuk mengelola rekrutmen di beberapa perusahaan atau divisi sekaligus dengan mudah.'],
+        ['fi-o','bi-trophy-fill',           'Ranking Kandidat',   'Candidate Ranking',    'Sistem penilaian otomatis membantu HR menemukan kandidat terbaik berdasarkan kriteria yang ditentukan perusahaan.', 'Automated scoring helps HR identify the best candidates based on company-defined criteria.'],
+        ['fi-c','bi-credit-card-2-front-fill','OCR Dokumen',      'Document OCR',         'Ekstraksi data dari KTP dan dokumen kandidat secara otomatis untuk mempercepat proses administrasi.', 'Auto-extract data from ID cards and candidate documents to speed up administration.'],
+        ['fi-b','bi-graph-up-arrow',        'Laporan & Analitik', 'Reports & Analytics',  'Pantau seluruh proses rekrutmen dengan laporan real-time yang mudah dipahami oleh tim HR.', 'Track the entire recruitment process with real-time reports built for HR teams.'],
+        ['fi-p','bi-person-lines-fill',     'Manajemen Kandidat', 'Candidate Management', 'Kelola data seluruh pelamar dalam satu sistem terpusat dari lamaran hingga keputusan akhir.', 'Manage all applicant data in one centralized system from application to final decision.'],
+        ['fi-o','bi-envelope-check-fill',   'Notifikasi Otomatis','Auto Notifications',   'Kirim undangan interview, jadwal assessment, dan pengumuman hasil via email & WhatsApp langsung.', 'Send interview invitations, assessment schedules, and result announcements via email & WhatsApp.'],
+        ['fi-c','bi-building',              'Multi Perusahaan',   'Multi Company',        'Satu platform untuk mengelola rekrutmen di beberapa perusahaan atau divisi sekaligus dengan mudah.', 'One platform to manage recruitment across multiple companies or divisions seamlessly.'],
       ] as $i => $f)
       <div class="col-md-6 col-lg-4 fade-up" style="transition-delay:{{ $i * 0.08 }}s;">
         <div class="feat-card">
           <div class="feat-icon {{ $f[0] }}">
             <i class="bi {{ $f[1] }}" style="color:{{ str_contains($f[0],'fi-o') ? '#D97706' : (str_contains($f[0],'fi-c') ? '#0891B2' : (str_contains($f[0],'fi-b') ? '#2563EB' : '#7C3AED')) }};font-size:22px;"></i>
           </div>
-          <div class="feat-title">{{ $f[2] }}</div>
-          <div class="feat-desc">{{ $f[3] }}</div>
+          <div class="feat-title"><span class="lang-id">{{ $f[2] }}</span><span class="lang-en">{{ $f[3] }}</span></div>
+          <div class="feat-desc"><span class="lang-id">{{ $f[4] }}</span><span class="lang-en">{{ $f[5] }}</span></div>
         </div>
       </div>
       @endforeach
@@ -344,25 +397,35 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 <section class="alur" id="alur">
   <div class="container">
     <div class="text-center mb-5 fade-up">
-      <div class="sec-tag mx-auto"><i class="bi bi-arrow-repeat me-1"></i>Alur Rekrutmen</div>
-      <h2 class="sec-title mt-2">Proses Rekrutmen yang<br><span style="color:var(--orange);">Terstruktur & Efisien</span></h2>
-      <p class="sec-sub mx-auto mt-2">Ikuti alur rekrutmen yang jelas dan terstandarisasi untuk setiap posisi di perusahaan Anda.</p>
+      <div class="sec-tag mx-auto"><i class="bi bi-arrow-repeat me-1"></i>
+        <span class="lang-id">Alur Rekrutmen</span><span class="lang-en">Recruitment Flow</span>
+      </div>
+      <h2 class="sec-title mt-2">
+        <span class="lang-id">Proses Rekrutmen yang<br><span style="color:var(--orange);">Terstruktur & Efisien</span></span>
+        <span class="lang-en">A Recruitment Process That's<br><span style="color:var(--orange);">Structured & Efficient</span></span>
+      </h2>
+      <p class="sec-sub mx-auto mt-2">
+        <span class="lang-id">Ikuti alur rekrutmen yang jelas dan terstandarisasi untuk setiap posisi di perusahaan Anda.</span>
+        <span class="lang-en">Follow a clear, standardized recruitment flow for every position in your company.</span>
+      </p>
     </div>
     <div class="row g-4 mb-4">
       @foreach([
-        ['fi-o','bi-megaphone-fill','Posting Lowongan','Buat dan publikasikan lowongan kerja dengan mudah, lengkap dengan persyaratan dan deskripsi pekerjaan.'],
-        ['fi-c','bi-funnel-fill','Seleksi Berkas','Tinjau dan saring lamaran masuk secara sistematis berdasarkan kriteria yang telah ditetapkan.'],
-        ['fi-b','bi-chat-square-text-fill','Proses Interview','Jadwalkan dan kelola sesi wawancara HR maupun user dengan sistem notifikasi terintegrasi.'],
-        ['fi-p','bi-check-circle-fill','Penerimaan','Buat keputusan penerimaan dan kelola dokumen onboarding karyawan baru dengan mudah.'],
+        ['fi-o','bi-megaphone-fill',        'Posting Lowongan', 'Post Jobs',          'Buat dan publikasikan lowongan kerja dengan mudah, lengkap dengan persyaratan dan deskripsi pekerjaan.', 'Create and publish job posts easily, complete with requirements and descriptions.'],
+        ['fi-c','bi-funnel-fill',           'Seleksi Berkas',   'Document Screening', 'Tinjau dan saring lamaran masuk secara sistematis berdasarkan kriteria yang telah ditetapkan.', 'Review and filter incoming applications systematically based on defined criteria.'],
+        ['fi-b','bi-chat-square-text-fill', 'Proses Interview', 'Interview Process',  'Jadwalkan dan kelola sesi wawancara HR maupun user dengan sistem notifikasi terintegrasi.', 'Schedule and manage HR and user interview sessions with integrated notifications.'],
+        ['fi-p','bi-check-circle-fill',     'Penerimaan',       'Onboarding',         'Buat keputusan penerimaan dan kelola dokumen onboarding karyawan baru dengan mudah.', 'Make hiring decisions and manage onboarding documents for new employees effortlessly.'],
       ] as $i => $a)
       <div class="col-md-6 col-lg-3 fade-up" style="transition-delay:{{ $i * 0.1 }}s;">
         <div class="alur-card">
           <div class="alur-icon {{ $a[0] }}">
             <i class="bi {{ $a[1] }}" style="color:{{ str_contains($a[0],'fi-o') ? '#D97706' : (str_contains($a[0],'fi-c') ? '#0891B2' : (str_contains($a[0],'fi-b') ? '#2563EB' : '#7C3AED')) }};font-size:20px;"></i>
           </div>
-          <div style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:6px;">Tahap {{ $i + 1 }}</div>
-          <div class="alur-title">{{ $a[2] }}</div>
-          <div class="alur-desc">{{ $a[3] }}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:6px;">
+            <span class="lang-id">Tahap {{ $i + 1 }}</span><span class="lang-en">Step {{ $i + 1 }}</span>
+          </div>
+          <div class="alur-title"><span class="lang-id">{{ $a[2] }}</span><span class="lang-en">{{ $a[3] }}</span></div>
+          <div class="alur-desc"><span class="lang-id">{{ $a[4] }}</span><span class="lang-en">{{ $a[5] }}</span></div>
         </div>
       </div>
       @endforeach
@@ -370,11 +433,11 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
     <!-- Workflow line -->
     <div class="wf-box fade-up">
       <div class="d-flex align-items-center justify-content-between">
-        @foreach([['📋','Posting'],['🔍','Seleksi'],['🎯','Interview'],['📝','Assessment'],['✅','Diterima']] as $i => $w)
+        @foreach([['📋','Posting','Post'],['🔍','Seleksi','Screening'],['🎯','Interview','Interview'],['📝','Assessment','Assessment'],['✅','Diterima','Hired']] as $i => $w)
           @if($i > 0)<div class="wf-arrow">›</div>@endif
           <div class="wf-step">
             <div class="wf-icon">{{ $w[0] }}</div>
-            <div class="wf-label">{{ $w[1] }}</div>
+            <div class="wf-label"><span class="lang-id">{{ $w[1] }}</span><span class="lang-en">{{ $w[2] }}</span></div>
           </div>
         @endforeach
       </div>
@@ -387,20 +450,25 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
   <div class="container position-relative" style="z-index:2;">
     <div class="text-center fade-up">
       <div class="sec-tag mx-auto" style="background:rgba(249,115,22,.15);border-color:rgba(249,115,22,.3);color:#FB923C;margin-bottom:18px;">
-        <i class="bi bi-megaphone me-1"></i> Mulai Sekarang
+        <i class="bi bi-megaphone me-1"></i>
+        <span class="lang-id">Mulai Sekarang</span><span class="lang-en">Start Now</span>
       </div>
       <h2 style="font-family:'Poppins',sans-serif;font-size:clamp(1.8rem,3vw,2.8rem);font-weight:900;color:#fff;letter-spacing:-.4px;margin-bottom:14px;">
-        Siap Memulai Proses<br>Rekrutmen <span style="color:var(--orange);">Lebih Baik?</span>
+        <span class="lang-id">Siap Memulai Proses<br>Rekrutmen <span style="color:var(--orange);">Lebih Baik?</span></span>
+        <span class="lang-en">Ready to Start a<br>Better <span style="color:var(--orange);">Recruitment Process?</span></span>
       </h2>
       <p style="font-size:15px;color:rgba(255,255,255,.6);max-width:460px;margin:0 auto 32px;line-height:1.75;">
-        Bergabung dengan perusahaan yang telah mempercayakan proses rekrutmen mereka kepada {{ $brandText }}.
+        <span class="lang-id">Bergabung dengan perusahaan yang telah mempercayakan proses rekrutmen mereka kepada {{ $brandText }}.</span>
+        <span class="lang-en">Join the companies that trust {{ $brandText }} to power their recruitment.</span>
       </p>
       <div class="d-flex gap-3 justify-content-center flex-wrap">
         <a href="{{ route('register') }}" class="btn-cta">
-          <i class="bi bi-rocket-takeoff-fill"></i> Daftar Gratis Sekarang
+          <i class="bi bi-rocket-takeoff-fill"></i>
+          <span class="lang-id">Daftar Gratis Sekarang</span><span class="lang-en">Register Free Now</span>
         </a>
         <a href="{{ route('login') }}" class="btn-secondary-hero" style="padding:15px 28px;">
-          <i class="bi bi-box-arrow-in-right"></i> Masuk ke Dashboard
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span class="lang-id">Masuk ke Dashboard</span><span class="lang-en">Sign In to Dashboard</span>
         </a>
       </div>
     </div>
@@ -417,20 +485,20 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
       </div>
       <div class="col-6 col-lg-2">
         <div class="footer-heading">Platform</div>
-        <a href="#fitur" class="footer-link">Fitur</a>
-        <a href="#alur" class="footer-link">Alur Rekrutmen</a>
-        <a href="{{ route('public.jobs') }}" class="footer-link">Lowongan</a>
-        <a href="{{ route('login') }}" class="footer-link">Masuk</a>
+        <a href="#fitur" class="footer-link"><span class="lang-id">Fitur</span><span class="lang-en">Features</span></a>
+        <a href="#alur" class="footer-link"><span class="lang-id">Alur Rekrutmen</span><span class="lang-en">Recruitment Flow</span></a>
+        <a href="{{ route('public.jobs') }}" class="footer-link"><span class="lang-id">Lowongan</span><span class="lang-en">Jobs</span></a>
+        <a href="{{ route('login') }}" class="footer-link"><span class="lang-id">Masuk</span><span class="lang-en">Sign In</span></a>
       </div>
       <div class="col-6 col-lg-2">
-        <div class="footer-heading">Perusahaan</div>
-        <a href="#" class="footer-link">Tentang Kami</a>
-        <a href="#" class="footer-link">Karir</a>
+        <div class="footer-heading"><span class="lang-id">Perusahaan</span><span class="lang-en">Company</span></div>
+        <a href="#" class="footer-link"><span class="lang-id">Tentang Kami</span><span class="lang-en">About Us</span></a>
+        <a href="#" class="footer-link"><span class="lang-id">Karir</span><span class="lang-en">Careers</span></a>
         <a href="#" class="footer-link">Blog</a>
-        <a href="#" class="footer-link">Kontak</a>
+        <a href="#" class="footer-link"><span class="lang-id">Kontak</span><span class="lang-en">Contact</span></a>
       </div>
       <div class="col-lg-4">
-        <div class="footer-heading">Kontak</div>
+        <div class="footer-heading"><span class="lang-id">Kontak</span><span class="lang-en">Contact</span></div>
         <div class="d-flex align-items-start gap-2 mb-2">
           <i class="bi bi-geo-alt-fill" style="color:var(--cyan);font-size:13px;margin-top:2px;"></i>
           <span class="footer-link" style="display:inline;">Jakarta, Indonesia</span>
@@ -457,7 +525,24 @@ const obs = new IntersectionObserver(entries => {
 }, {threshold:0.1});
 document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
 
-// (Pipeline animation dihapus — diganti dengan jobs list card)
+// ── Language toggle (ID ↔ EN) — class-based, persist via localStorage ──
+(function() {
+  const setLang = (lang) => {
+    document.body.classList.toggle('lang-en', lang === 'en');
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('bonecom_lang', lang); } catch(e){}
+  };
+  // Default: ID kalau belum ada preference
+  let saved = 'id';
+  try { saved = localStorage.getItem('bonecom_lang') || 'id'; } catch(e){}
+  setLang(saved);
+  const toggleBtn = document.getElementById('langToggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setLang(document.body.classList.contains('lang-en') ? 'id' : 'en');
+    });
+  }
+})();
 </script>
 </body>
 </html>
