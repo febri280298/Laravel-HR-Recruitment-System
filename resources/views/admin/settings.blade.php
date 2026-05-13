@@ -477,6 +477,78 @@ document.addEventListener('DOMContentLoaded', function() {
 {{-- TAB: INFO & BACKUP --}}
 {{-- ============================================================ --}}
 <div id="tab-sistem" style="display:none;">
+    @php
+        $releaseEnabled = ($settings['release_enabled'] ?? '1');
+        $releaseEnabled = !in_array((string) $releaseEnabled, ['0','false','off',''], true);
+        $releaseRaw     = config('app.release_date') ?: ($settings['release_date'] ?? null);
+        $releaseAt      = null;
+        if ($releaseRaw) {
+            try { $releaseAt = \Carbon\Carbon::parse($releaseRaw, config('app.timezone','Asia/Jakarta')); }
+            catch (\Throwable $e) { $releaseAt = null; }
+        }
+        $isPast = $releaseAt && now()->gte($releaseAt);
+    @endphp
+
+    {{-- Coming Soon Mode --}}
+    <div class="card mb-4" style="border-radius:14px;overflow:hidden;border:1.5px solid {{ $releaseEnabled ? '#FECACA' : '#BBF7D0' }};">
+        <div class="card-header" style="background:{{ $releaseEnabled ? 'linear-gradient(135deg,#FEF2F2,#FEE2E2)' : 'linear-gradient(135deg,#F0FDF4,#D1FAE5)' }};border-bottom:1px solid {{ $releaseEnabled ? '#FECACA' : '#BBF7D0' }};padding:16px 20px;">
+            <i class="bi {{ $releaseEnabled ? 'bi-hourglass-split' : 'bi-check-circle-fill' }} me-2" style="color:{{ $releaseEnabled ? '#DC2626' : '#059669' }};font-size:16px;"></i>
+            <span style="font-weight:700;color:{{ $releaseEnabled ? '#991B1B' : '#065F46' }};">Mode Coming Soon (Pra-Rilis)</span>
+        </div>
+        <div class="card-body" style="padding:20px;">
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
+                <div>
+                    <div style="font-size:13px;color:#64748B;margin-bottom:4px;">Status saat ini:</div>
+                    @if($releaseEnabled)
+                        @if($isPast)
+                        <span style="background:#FEF3C7;color:#92400E;font-weight:700;padding:5px 14px;border-radius:20px;font-size:13px;">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Aktif tapi tanggal sudah lewat (tidak memblokir)
+                        </span>
+                        @else
+                        <span style="background:#FEE2E2;color:#DC2626;font-weight:700;padding:5px 14px;border-radius:20px;font-size:13px;">
+                            <i class="bi bi-lock-fill me-1"></i>AKTIF — pelamar diblokir
+                        </span>
+                        @endif
+                    @else
+                    <span style="background:#D1FAE5;color:#059669;font-weight:700;padding:5px 14px;border-radius:20px;font-size:13px;">
+                        <i class="bi bi-unlock-fill me-1"></i>NONAKTIF — sistem terbuka untuk semua
+                    </span>
+                    @endif
+                </div>
+                <form method="POST" action="{{ route('admin.settings.update') }}" style="margin:0;">
+                    @csrf
+                    <input type="hidden" name="release_enabled" value="{{ $releaseEnabled ? '0' : '1' }}">
+                    @if($releaseEnabled)
+                    <button type="submit" class="btn fw-bold" style="background:linear-gradient(135deg,#059669,#10B981);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:14px;box-shadow:0 2px 8px rgba(5,150,105,.3);" onclick="return confirm('Nonaktifkan Coming Soon?\n\nPelamar akan langsung bisa akses sistem, registrasi, dan apply lowongan.')">
+                        <i class="bi bi-unlock me-1"></i> Nonaktifkan Coming Soon
+                    </button>
+                    @else
+                    <button type="submit" class="btn fw-bold" style="background:linear-gradient(135deg,#DC2626,#EF4444);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:14px;box-shadow:0 2px 8px rgba(220,38,38,.3);" onclick="return confirm('Aktifkan Coming Soon?\n\nPelamar akan diblokir dan dialihkan ke halaman countdown.\nAdmin & HRD tetap bisa login.')">
+                        <i class="bi bi-lock me-1"></i> Aktifkan Coming Soon
+                    </button>
+                    @endif
+                </form>
+            </div>
+
+            @if($releaseAt)
+            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;font-size:13px;color:#475569;">
+                <div><i class="bi bi-calendar-event me-1" style="color:#7C3AED;"></i> <strong>Tanggal rilis:</strong> {{ $releaseAt->translatedFormat('l, d F Y \p\u\k\u\l H:i') }} WIB</div>
+                @if(!$isPast)
+                <div style="margin-top:4px;color:#64748B;"><i class="bi bi-clock-history me-1"></i> Sisa waktu: <strong>{{ $releaseAt->diffForHumans(now(), ['parts' => 2, 'syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE]) }}</strong></div>
+                @endif
+            </div>
+            @else
+            <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:13px;color:#92400E;">
+                <i class="bi bi-exclamation-triangle me-1"></i> Tanggal rilis belum di-set di <code>.env</code> (<code>RELEASE_DATE</code>) atau database. Coming Soon hanya aktif kalau ada tanggal rilis yang valid.
+            </div>
+            @endif
+
+            <div style="font-size:12px;color:#94A3B8;margin-top:10px;line-height:1.5;">
+                💡 Tombol ini hanya menyimpan flag <code>release_enabled</code> di database — tidak mengubah <code>.env</code>. Setelah testing, jangan lupa aktifkan kembali sebelum tanggal rilis.
+            </div>
+        </div>
+    </div>
+
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="card mb-4">

@@ -37,6 +37,11 @@ use Illuminate\Support\Facades\Route;
 // COMING SOON (countdown page sebelum release date)
 // ============================================================
 Route::get('/coming-soon', function () {
+    // Admin bisa menonaktifkan Coming Soon dari UI → balikkan ke homepage.
+    $enabled = \App\Models\SystemSetting::get('release_enabled', '1');
+    if (in_array((string) $enabled, ['0', 'false', 'off', ''], true)) {
+        return redirect('/');
+    }
     $raw = config('app.release_date') ?: \App\Models\SystemSetting::get('release_date');
     if (!$raw) {
         return redirect('/');

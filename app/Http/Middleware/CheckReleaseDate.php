@@ -40,6 +40,12 @@ class CheckReleaseDate
 
     public function handle(Request $request, Closure $next): Response
     {
+        // Admin bisa menonaktifkan Coming Soon dari UI tanpa edit .env.
+        // System setting 'release_enabled' = '0' → middleware no-op.
+        if (!$this->releaseEnabled()) {
+            return $next($request);
+        }
+
         $releaseAt = $this->releaseDate();
 
         // Kalau release_date kosong atau sudah lewat → no-op
@@ -64,6 +70,23 @@ class CheckReleaseDate
 
         // Public visitor / pelamar → redirect ke /coming-soon
         return redirect('/coming-soon');
+    }
+
+    /**
+     * Cek toggle aktif/nonaktif Coming Soon dari system_settings.
+     * Default = aktif (true) supaya migrasi tanpa setting eksplisit tetap aman.
+     */
+    protected function releaseEnabled(): bool
+    {
+        static $cached = null;
+        if ($cached !== null) return $cached;
+        try {
+            $val = \App\Models\SystemSetting::get('release_enabled', '1');
+            $cached = !in_array((string) $val, ['0', 'false', 'off', ''], true);
+        } catch (\Throwable $e) {
+            $cached = true;
+        }
+        return $cached;
     }
 
     /**
