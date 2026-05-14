@@ -33,13 +33,20 @@ class SecurityHeaders
 
         // CSP — diatur lunak supaya tidak break Bootstrap/jQuery/CDN yang sudah dipakai project.
         // Production sebaiknya dipersempit sesuai aset yang aktual digunakan.
+        // Google Maps domains explicitly allowed untuk:
+        //   - script: load Maps JS API (maps.googleapis.com)
+        //   - style: dynamic CSS dari Maps (maps.gstatic.com, fonts.googleapis.com)
+        //   - img: tile + marker assets (maps.gstatic.com, maps.googleapis.com, lh3.googleusercontent.com)
+        //   - frame: iframe Maps Embed API (www.google.com)
+        //   - connect: XHR ke Maps API endpoints
         $csp = implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdnjs.cloudflare.com https://cdn.datatables.net",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.datatables.net",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdnjs.cloudflare.com https://cdn.datatables.net https://maps.googleapis.com https://maps.gstatic.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.datatables.net https://maps.googleapis.com",
             "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
             "img-src 'self' data: blob: https:",
-            "connect-src 'self'",
+            "connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com",
+            "frame-src 'self' https://www.google.com https://maps.google.com",
             "frame-ancestors 'self'",
             "base-uri 'self'",
             "form-action 'self'",
