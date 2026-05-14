@@ -834,8 +834,12 @@ table.dataTable thead th { white-space: nowrap; }
    ══════════════════════════════════════════════════════════════════ */
 
 /* Smooth page content fade-in */
-@keyframes rs-page-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-.page-content > * { animation: rs-page-in .4s cubic-bezier(.16,1,.3,1) both; }
+/* Page-in animation — pakai opacity-only supaya transform tidak persisted
+   di end state. Transform yang persisted bikin descendant position:fixed
+   (modal, dropdown) positioned relatif ke parent, bukan viewport
+   → modal muncul di pojok bukan center. */
+@keyframes rs-page-in { from { opacity:0; } to { opacity:1; } }
+.page-content > * { animation: rs-page-in .35s ease both; }
 
 /* Card lift on hover (subtle, doesn't interfere with click) */
 .card { transition: box-shadow .25s ease, border-color .25s ease, transform .25s cubic-bezier(.16,1,.3,1); }
