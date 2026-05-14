@@ -13,7 +13,6 @@
 ═══════════════════════════════════════════════════════════════ --}}
 @php
     $tpl = \App\Models\WaNotificationTemplate::where('event', $eventKey)->first();
-    $defaultBody = $tpl?->body ?? '';
     $tplName     = $tpl?->name ?? '';
     $defaultSubject = match($stageKey) {
         'pre_interview_invite'  => '📅 Undangan Pre Interview HR — {perusahaan}',
@@ -27,6 +26,23 @@
         'assessment_invite'     => '📋 Undangan Assessment Staff — {perusahaan}',
         default                 => 'Pemberitahuan Status Lamaran',
     };
+    // Fallback body hardcoded per-stage. Dipakai kalau template DB kosong
+    // atau belum di-seed di production. Konten sama dengan WaNotificationTemplateSeeder.
+    $fallbackBodies = [
+        'pre_interview_invite'  => "Halo {nama} 👋\n\nAnda diundang untuk *Pre-Interview* bersama tim HRD *{perusahaan}*.\n\n📅 Tanggal : {tanggal}\n⏰ Pukul   : {waktu} WIB\n📍 Lokasi  : {lokasi}\n\nMohon hadir tepat waktu. Jika ada halangan, segera hubungi kami.\n\nSampai jumpa! 🤝",
+        'interview_user_invite' => "Halo {nama} 👋\n\nSelamat, Anda lolos Pre-Interview! Anda diundang untuk *Interview User* posisi *{posisi}*.\n\n📅 Tanggal : {tanggal}\n⏰ Pukul   : {waktu} WIB\n📍 Lokasi  : {lokasi}\n\nSemangat! 💪",
+        'psikotest_invite'      => "Halo {nama} 👋\n\nAnda dijadwalkan mengikuti *Psikotest* untuk posisi *{posisi}* di *{perusahaan}*.\n\n📅 Tanggal : {tanggal}\n⏰ Pukul   : {waktu} WIB\n📍 Lokasi  : {lokasi}\n\nKerjakan dengan tenang dan jujur. Semangat! 💪",
+        'interview_hr_invite'   => "Halo {nama} 👋\n\nAnda diundang untuk *Interview HR Final* posisi *{posisi}* di *{perusahaan}*.\n\n📅 Tanggal : {tanggal}\n⏰ Pukul   : {waktu} WIB\n📍 Lokasi  : {lokasi}\n\nIni tahap akhir sebelum keputusan. Semangat! 🌟",
+        'mcu_invite'            => "Halo {nama} 👋\n\nSelamat! Anda lanjut ke tahap *Medical Check-Up (MCU)* untuk posisi *{posisi}*.\n\n📅 Tanggal : {tanggal}\n📍 Lokasi  : {lokasi}\n\nHarap datang dalam kondisi puasa minimal 8 jam dan bawa KTP asli.\n\nSemangat! 💪",
+        'offering_invite'       => "Halo {nama} 👋\n\nKami dengan senang hati menyampaikan *Offering Letter* untuk posisi *{posisi}* di *{perusahaan}*.\n\nSilakan konfirmasi paling lambat *{tanggal}*.\n\nJika ada pertanyaan, hubungi kami. Salam 🙏",
+        'hired_welcome'         => "Halo {nama} 👋\n\nSelamat resmi bergabung bersama *{perusahaan}*! 🎉\n\nKami sangat senang memiliki Anda di tim kami. Informasi onboarding akan segera disampaikan.\n\nSampai jumpa! 🤝",
+        'screening_passed'      => "Halo {nama} 👋\n\nSelamat! Anda lolos *Pre Screening Staff* untuk posisi *{posisi}* di *{perusahaan}*.\n\nTim HRD kami akan menghubungi Anda terkait jadwal Interview HR.\n\nSemangat! 💪",
+        'assessment_invite'     => "Halo {nama} 👋\n\nAnda dijadwalkan mengikuti *Assessment* untuk posisi *{posisi}* di *{perusahaan}*.\n\n📅 Tanggal : {tanggal}\n⏰ Pukul   : {waktu} WIB\n📍 Lokasi  : {lokasi}\n\nKerjakan dengan tenang. Semangat! 💪",
+    ];
+    // Prioritas: 1) body dari DB (kalau ada & tidak kosong) → 2) fallback hardcoded → 3) generic
+    $defaultBody = ($tpl?->body && trim($tpl->body) !== '')
+        ? $tpl->body
+        : ($fallbackBodies[$stageKey] ?? "Halo {nama} 👋\n\nKami menghubungi Anda terkait posisi *{posisi}* di *{perusahaan}*.\n\nTerima kasih 🙏");
     $bulkRouteName   = $bulkRouteName   ?? 'hrd.nonstaff.pass-email.bulk';
     $singleUrlPrefix = $singleUrlPrefix ?? '/hrd/nonstaff/pass-email/';
     // jsIdx — varian aman untuk identifier JS (hyphen → underscore).
@@ -57,14 +73,21 @@
 
         <div style="padding:18px 22px;overflow-y:auto;flex:1;max-height:calc(92vh - 200px);">
             {{-- Template info --}}
-            @if($tplName)
-            <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#F0F9FF;border:1.5px solid #BAE6FD;border-radius:9px;font-size:11.5px;color:#0369A1;margin-bottom:12px;">
-                <i class="bi bi-collection-fill" style="font-size:14px;"></i>
-                <div>
-                    <strong>Template aktif:</strong> {{ $tplName }}
-                    <span style="color:#0EA5E9;">— sumber: WA Blast (event <code style="background:#E0F2FE;padding:1px 6px;border-radius:4px;font-size:10.5px;">{{ $eventKey }}</code>). Edit di <a href="{{ route('admin.wa-blast.templates') }}" target="_blank" style="color:#0E7490;text-decoration:underline;">Admin → WA Blast</a>.</span>
+            @if($tplName && $tpl?->body && trim($tpl->body) !== '')
+                <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#F0F9FF;border:1.5px solid #BAE6FD;border-radius:9px;font-size:11.5px;color:#0369A1;margin-bottom:12px;">
+                    <i class="bi bi-collection-fill" style="font-size:14px;"></i>
+                    <div>
+                        <strong>Template aktif:</strong> {{ $tplName }}
+                        <span style="color:#0EA5E9;">— sumber: WA Blast (event <code style="background:#E0F2FE;padding:1px 6px;border-radius:4px;font-size:10.5px;">{{ $eventKey }}</code>). Edit di <a href="{{ route('admin.wa-blast.templates') }}" target="_blank" style="color:#0E7490;text-decoration:underline;">Admin → WA Blast</a>.</span>
+                    </div>
                 </div>
-            </div>
+            @else
+                <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#FEF3C7;border:1.5px solid #FDE68A;border-radius:9px;font-size:11.5px;color:#92400E;margin-bottom:12px;">
+                    <i class="bi bi-exclamation-triangle-fill" style="font-size:14px;"></i>
+                    <div>
+                        <strong>Pakai template default</strong> — template WA untuk event <code style="background:#FEF3C7;padding:1px 6px;border-radius:4px;font-size:10.5px;">{{ $eventKey }}</code> belum dibuat / kosong. Buat di <a href="{{ route('admin.wa-blast.templates') }}" target="_blank" style="color:#B45309;text-decoration:underline;font-weight:700;">Admin → WA Blast</a> agar bisa di-edit kapan saja.
+                    </div>
+                </div>
             @endif
 
             {{-- Daftar penerima --}}
