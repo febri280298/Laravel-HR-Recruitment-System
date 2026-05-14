@@ -39,6 +39,27 @@
 .lp-pf-btn:hover { opacity:.85; }
 .lp-pf-btn.teams { background:#5059C9; }
 .lp-pf-btn.meet  { background:#00897B; }
+
+/* Google Places Autocomplete dropdown — z-index supaya di atas modal
+   (modal backdrop kita pakai z-index 9990/10000/10100). */
+.pac-container {
+    z-index: 10500 !important;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.15);
+    border: 1px solid #E2E8F0;
+    margin-top: 4px;
+    font-family: 'Plus Jakarta Sans','Segoe UI',sans-serif;
+}
+.pac-item {
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-top: 1px solid #F1F5F9;
+}
+.pac-item:first-child { border-top: 0; }
+.pac-item:hover { background: #F8FAFC; }
+.pac-item-query { font-weight: 700; color: #1E293B; }
+.pac-icon { margin-right: 8px; }
 </style>
 
 <div class="lp-wrap" id="lp-wrap-{{ $idx }}">
@@ -223,7 +244,11 @@
             final.value = addr;
             if (addr.length >= 5) {
                 const q = encodeURIComponent(addr);
-                $('lp-map-iframe').src = 'https://www.google.com/maps?q=' + q + '&output=embed';
+                const apiKey = @json($lpMapsKey ?? '');
+                // Prioritas: Maps Embed API (resmi, butuh API key) → fallback endpoint lama
+                $('lp-map-iframe').src = apiKey
+                    ? 'https://www.google.com/maps/embed/v1/place?key=' + apiKey + '&q=' + q
+                    : 'https://www.google.com/maps?q=' + q + '&output=embed';
                 $('lp-map-link').href  = 'https://www.google.com/maps/search/?api=1&query=' + q;
                 $('lp-map-preview').style.display = 'block';
             } else {
