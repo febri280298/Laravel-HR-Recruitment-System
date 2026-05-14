@@ -743,10 +743,17 @@ class NonStaffFlowController extends Controller
             ->when($searchReady, fn($q) => $q->whereHas('user', fn($u) => $u->where('name','like',"%{$searchReady}%")))
             ->latest()->limit(500)->get();
 
-        // Kandidat yang sedang mengerjakan psikotest (session belum completed)
+        // Kandidat yang sedang dalam pipeline psikotest:
+        // - pending: belum mulai
+        // - in_progress: sedang kerjakan
+        // - completed: sudah selesai TAPI hasil belum di-release HRD
+        //   (yang sudah release pindah ke section "Lulus" via statusLogs psikotest_passed)
         $sessions = $this->nonStaffQuery()
             ->with(['user','job.company','psikotestSessions.package'])
-            ->whereHas('psikotestSessions', fn($q) => $q->whereIn('status', ['pending','in_progress']))
+            ->whereHas('psikotestSessions', fn($q) =>
+                $q->whereIn('status', ['pending','in_progress','completed'])
+                  ->whereNull('result_released_at')
+            )
             ->whereIn('status', ['doc_screening_passed','interview_user_passed','psikotest'])
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
