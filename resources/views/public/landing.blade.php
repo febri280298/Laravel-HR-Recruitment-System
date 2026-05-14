@@ -96,12 +96,16 @@ body{font-family:'Inter',sans-serif;background:#fff;overflow-x:hidden;}
 .ms-num{font-family:'Poppins',sans-serif;font-size:24px;font-weight:800;color:var(--navy);line-height:1;}
 .ms-lbl{font-size:11px;color:#94A3B8;margin-top:4px;font-weight:500;}
 
-/* STATS STRIP */
-.strip{background:var(--navy);padding:30px 0;}
-.stat-item{text-align:center;}
-.stat-num{font-family:'Poppins',sans-serif;font-size:1.9rem;font-weight:800;color:#fff;}
-.stat-lbl{font-size:11px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.8px;margin-top:3px;}
-.stat-div{width:1px;background:rgba(255,255,255,.15);height:48px;}
+/* VALUE PROPS BAR (replaces stats strip) */
+.vprops{padding:32px 0;background:transparent;}
+.vprops-card{background:#fff;border:1.5px solid #E8EFF8;border-radius:18px;padding:20px 22px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;box-shadow:0 6px 20px rgba(30,58,95,.05);}
+.vp-item{display:flex;gap:13px;align-items:flex-start;}
+.vp-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.vp-meta{min-width:0;}
+.vp-title{font-size:13.5px;font-weight:800;color:var(--navy);line-height:1.3;margin-bottom:3px;}
+.vp-desc{font-size:12px;color:#64748B;line-height:1.55;}
+@media (max-width:991px){ .vprops-card{grid-template-columns:repeat(2,1fr);} }
+@media (max-width:575px){ .vprops-card{grid-template-columns:1fr;} }
 
 /* FEATURES */
 .features{padding:88px 0;background:#fff;}
@@ -336,58 +340,35 @@ body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
   </div>
 </section>
 
-<!-- STATS STRIP -->
-<div class="strip">
+<!-- VALUE PROPS BAR (replaces stats strip) -->
+<section class="vprops" id="fitur">
   <div class="container">
-    <div class="d-flex align-items-center justify-content-center flex-wrap gap-2">
+    <div class="vprops-card fade-up">
       @foreach([
-        [\App\Models\Application::count().'+', 'Pelamar Aktif',     'Active Applicants'],
-        [$jobs->count(),                       'Lowongan Tersedia', 'Open Jobs'],
-        [\App\Models\Company::where('is_active',true)->count(), 'Perusahaan Mitra', 'Partner Companies'],
-        [\App\Models\Application::where('status','hired')->count(), 'Karyawan Diterima', 'Hired'],
-      ] as $s)
-      <div class="stat-item px-4">
-        <div class="stat-num">{{ $s[0] }}</div>
-        <div class="stat-lbl"><span class="lang-id">{{ $s[1] }}</span><span class="lang-en">{{ $s[2] }}</span></div>
-      </div>
-      <div class="stat-div d-none d-md-block"></div>
-      @endforeach
-    </div>
-  </div>
-</div>
-
-<!-- FEATURES -->
-<section class="features" id="fitur">
-  <div class="container">
-    <div class="text-center mb-5 fade-up">
-      <div class="sec-tag mx-auto"><i class="bi bi-stars me-1"></i>
-        <span class="lang-id">Fitur Platform</span><span class="lang-en">Platform Features</span>
-      </div>
-      <h2 class="sec-title mt-2">
-        <span class="lang-id">Semua yang Anda Butuhkan<br>dalam Satu Platform</span>
-        <span class="lang-en">Everything You Need<br>in One Platform</span>
-      </h2>
-      <p class="sec-sub mx-auto mt-2">
-        <span class="lang-id">Kelola proses rekrutmen dari awal hingga akhir dengan fitur lengkap yang mudah digunakan.</span>
-        <span class="lang-en">Manage your recruitment from start to finish with comprehensive, easy-to-use features.</span>
-      </p>
-    </div>
-    <div class="row g-4">
-      @foreach([
-        ['fi-o','bi-trophy-fill',           'Ranking Kandidat',   'Candidate Ranking',    'Sistem penilaian otomatis membantu HR menemukan kandidat terbaik berdasarkan kriteria yang ditentukan perusahaan.', 'Automated scoring helps HR identify the best candidates based on company-defined criteria.'],
-        ['fi-c','bi-credit-card-2-front-fill','OCR Dokumen',      'Document OCR',         'Ekstraksi data dari KTP dan dokumen kandidat secara otomatis untuk mempercepat proses administrasi.', 'Auto-extract data from ID cards and candidate documents to speed up administration.'],
-        ['fi-b','bi-graph-up-arrow',        'Laporan & Analitik', 'Reports & Analytics',  'Pantau seluruh proses rekrutmen dengan laporan real-time yang mudah dipahami oleh tim HR.', 'Track the entire recruitment process with real-time reports built for HR teams.'],
-        ['fi-p','bi-person-lines-fill',     'Manajemen Kandidat', 'Candidate Management', 'Kelola data seluruh pelamar dalam satu sistem terpusat dari lamaran hingga keputusan akhir.', 'Manage all applicant data in one centralized system from application to final decision.'],
-        ['fi-o','bi-envelope-check-fill',   'Notifikasi Otomatis','Auto Notifications',   'Kirim undangan interview, jadwal assessment, dan pengumuman hasil via email & WhatsApp langsung.', 'Send interview invitations, assessment schedules, and result announcements via email & WhatsApp.'],
-        ['fi-c','bi-building',              'Multi Perusahaan',   'Multi Company',        'Satu platform untuk mengelola rekrutmen di beberapa perusahaan atau divisi sekaligus dengan mudah.', 'One platform to manage recruitment across multiple companies or divisions seamlessly.'],
-      ] as $i => $f)
-      <div class="col-md-6 col-lg-4 fade-up" style="transition-delay:{{ $i * 0.08 }}s;">
-        <div class="feat-card">
-          <div class="feat-icon {{ $f[0] }}">
-            <i class="bi {{ $f[1] }}" style="color:{{ str_contains($f[0],'fi-o') ? '#D97706' : (str_contains($f[0],'fi-c') ? '#0891B2' : (str_contains($f[0],'fi-b') ? '#2563EB' : '#7C3AED')) }};font-size:22px;"></i>
-          </div>
-          <div class="feat-title"><span class="lang-id">{{ $f[2] }}</span><span class="lang-en">{{ $f[3] }}</span></div>
-          <div class="feat-desc"><span class="lang-id">{{ $f[4] }}</span><span class="lang-en">{{ $f[5] }}</span></div>
+        ['#FED7AA','#EA580C','bi-rocket-takeoff-fill',
+          'Future-Ready Opportunities',   'Peluang Masa Depan',
+          'Discover roles that drive impact and shape the future.',
+          'Temukan peran yang berdampak dan membentuk masa depan.'],
+        ['#EDE9FE','#7C3AED','bi-bar-chart-line-fill',
+          'Grow and Evolve',              'Tumbuh & Berkembang',
+          'Continuous learning and career growth at every step.',
+          'Pembelajaran dan pertumbuhan karir di setiap langkah.'],
+        ['#D1FAE5','#059669','bi-bullseye',
+          'Purpose-Driven Work',          'Kerja Bermakna',
+          'Be part of meaningful work that creates real change.',
+          'Jadilah bagian dari kerja bermakna yang menciptakan perubahan nyata.'],
+        ['#FEF3C7','#D97706','bi-shield-fill-check',
+          'Innovative Environment',       'Lingkungan Inovatif',
+          'Collaborate, innovate, and build the future together.',
+          'Berkolaborasi, berinovasi, dan membangun masa depan bersama.'],
+      ] as $i => $v)
+      <div class="vp-item">
+        <div class="vp-icon" style="background:{{ $v[0] }};color:{{ $v[1] }};">
+          <i class="bi {{ $v[2] }}"></i>
+        </div>
+        <div class="vp-meta">
+          <div class="vp-title"><span class="lang-id">{{ $v[4] }}</span><span class="lang-en">{{ $v[3] }}</span></div>
+          <div class="vp-desc"><span class="lang-id">{{ $v[6] }}</span><span class="lang-en">{{ $v[5] }}</span></div>
         </div>
       </div>
       @endforeach
