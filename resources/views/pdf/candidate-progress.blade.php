@@ -22,6 +22,16 @@
     .data td.bold { font-weight:bold; }
     .ok    { color:#000; font-weight:bold; }
     .gagal { color:#C00; font-weight:bold; }
+
+    /* HTML preview mode — beri padding biar konten tidak nempel ke edge
+       browser. @page margin hanya berlaku saat PDF generation, tidak di
+       browser HTML view. @media screen tidak diterapkan saat DomPDF render
+       (DomPDF default ke 'print' media), jadi PDF tetap pakai @page margin. */
+    @media screen {
+        body { padding: 24px 32px 40px; background:#F8FAFC; }
+        body > table, body > div { background:#fff; }
+        body > table:first-of-type, body > table:nth-of-type(2) { padding-left:8px; padding-right:8px; }
+    }
 </style>
 </head>
 <body>
