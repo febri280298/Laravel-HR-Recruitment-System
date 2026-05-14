@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -73,7 +73,7 @@
           @endif
         </div>
         <div>
-          <div class="company-name">{{ $assessment->application->job->company->name ?? 'RecruitSys' }}</div>
+          <div class="company-name">{{ $assessment->application->job->company->name ?? ($brandText ?? config('app.name','Bonecom Career')) }}</div>
           <div class="company-sub">Tim Rekrutmen & SDM</div>
         </div>
       </div>
@@ -154,10 +154,10 @@
   </div>
 
   <div class="footer">
-    <div class="footer-logo">{{ $assessment->application->job->company->name ?? 'RecruitSys' }}</div>
+    <div class="footer-logo">{{ $assessment->application->job->company->name ?? ($brandText ?? config('app.name','Bonecom Career')) }}</div>
     <div class="footer-divider"></div>
     <div class="footer-text">Jika ada pertanyaan, silakan hubungi tim HRD kami.<br>Email ini dikirim secara otomatis oleh sistem rekrutmen.</div>
-    <div class="footer-copy">© IT Department By A Febri H &nbsp;·&nbsp; RecruitSys</div>
+    <div class="footer-copy">© IT Department By A Febri H &nbsp;·&nbsp; {{ $brandText ?? config('app.name','Bonecom Career') }}</div>
   </div>
 
 </div>

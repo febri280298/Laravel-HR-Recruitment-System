@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Undangan Interview — {{ $interview->application->job->company->name ?? 'RecruitSys' }}</title>
+<title>Undangan Interview — {{ $interview->application->job->company->name ?? ($brandText ?? config('app.name','Bonecom Career')) }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
@@ -107,7 +107,7 @@
           @endif
         </div>
         <div>
-          <div class="company-name">{{ $interview->application->job->company->name ?? 'RecruitSys' }}</div>
+          <div class="company-name">{{ $interview->application->job->company->name ?? ($brandText ?? config('app.name','Bonecom Career')) }}</div>
           <div class="company-sub">Tim Rekrutmen & SDM</div>
         </div>
       </div>
@@ -218,13 +218,13 @@
 
   {{-- ── FOOTER ── --}}
   <div class="footer">
-    <div class="footer-logo">{{ $interview->application->job->company->name ?? 'RecruitSys' }}</div>
+    <div class="footer-logo">{{ $interview->application->job->company->name ?? ($brandText ?? config('app.name','Bonecom Career')) }}</div>
     <div class="footer-divider"></div>
     <div class="footer-text">
       Jika ada pertanyaan, silakan hubungi tim HRD kami.<br>
       Email ini dikirim secara otomatis oleh sistem rekrutmen.
     </div>
-    <div class="footer-copy">© IT Department By A Febri H &nbsp;·&nbsp; RecruitSys</div>
+    <div class="footer-copy">© IT Department By A Febri H &nbsp;·&nbsp; {{ $brandText ?? config('app.name','Bonecom Career') }}</div>
   </div>
 
 </div>

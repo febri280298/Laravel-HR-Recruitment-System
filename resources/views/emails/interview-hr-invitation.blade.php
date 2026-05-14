@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -108,7 +108,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#F0F4F8;color:#1E293B;}
     </div>
     <div class="footer">
         <div>Email ini dikirim otomatis oleh sistem rekrutmen</div>
-        <div class="company" style="margin-top:4px;">{{ config('app.name', 'RecruitSys') }}</div>
+        <div class="company" style="margin-top:4px;">{{ config('app.name','Bonecom Career') }}</div>
     </div>
 </div>
 </body>

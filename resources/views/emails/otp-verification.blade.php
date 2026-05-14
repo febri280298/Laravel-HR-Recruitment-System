@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kode Verifikasi RecruitSys</title>
+<title>Kode Verifikasi {{ $brandText ?? config('app.name','Bonecom Career') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
@@ -43,7 +43,7 @@
   <div class="hero">
     <div class="shield">🔐</div>
     <h1 class="hero-title">Verifikasi Email Anda</h1>
-    <p class="hero-sub">Masukkan kode berikut untuk melanjutkan pendaftaran akun RecruitSys.</p>
+    <p class="hero-sub">Masukkan kode berikut untuk melanjutkan pendaftaran akun {{ $brandText ?? config('app.name','Bonecom Career') }}.</p>
   </div>
   <div class="body">
     <p class="greeting">Halo{{ $name ? ', <strong>'.$name.'</strong>' : '' }},</p>
@@ -54,12 +54,12 @@
       <div class="otp-expire">⏰ Berlaku selama <strong>10 menit</strong></div>
     </div>
     <div class="warning">
-      ⚠️ <strong>Jangan bagikan kode ini</strong> kepada siapapun, termasuk tim RecruitSys. Jika Anda tidak melakukan pendaftaran, abaikan email ini.
+      ⚠️ <strong>Jangan bagikan kode ini</strong> kepada siapapun, termasuk tim {{ $brandText ?? config('app.name','Bonecom Career') }}. Jika Anda tidak melakukan pendaftaran, abaikan email ini.
     </div>
   </div>
   <div class="footer">
-    <div class="footer-text">Email ini dikirim otomatis oleh sistem RecruitSys.<br>Jika ada pertanyaan, hubungi tim HRD kami.</div>
-    <div class="footer-copy">© IT Department By A Febri H · RecruitSys 2026</div>
+    <div class="footer-text">Email ini dikirim otomatis oleh sistem {{ $brandText ?? config('app.name','Bonecom Career') }}.<br>Jika ada pertanyaan, hubungi tim HRD kami.</div>
+    <div class="footer-copy">© IT Department By A Febri H · {{ $brandText ?? config('app.name','Bonecom Career') }} {{ date('Y') }}</div>
   </div>
 </div>
 </body>

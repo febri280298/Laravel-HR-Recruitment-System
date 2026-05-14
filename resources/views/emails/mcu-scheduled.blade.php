@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -82,10 +82,10 @@
         <p style="font-size:13px;color:#64748B;margin-top:20px;line-height:1.7">
             Jika ada pertanyaan, silakan hubungi tim HRD kami. Semoga lancar! 🙏
         </p>
-        <p style="font-size:14px;margin-top:20px">Salam hormat,<br><strong>Tim HRD RecruitSys</strong></p>
+        <p style="font-size:14px;margin-top:20px">Salam hormat,<br><strong>Tim HRD {{ $brandText ?? config('app.name','Bonecom Career') }}</strong></p>
     </div>
     <div class="foot">
-        <p>© {{ date('Y') }} RecruitSys — Sistem Rekrutmen Digital</p>
+        <p>© {{ date('Y') }} {{ $brandText ?? config('app.name','Bonecom Career') }} — Sistem Rekrutmen Digital</p>
     </div>
 </div>
 </body>

@@ -90,6 +90,16 @@ class AppServiceProvider extends ServiceProvider
                 $val = \App\Models\SystemSetting::get($key);
                 if ($val !== null && $val !== '') Config::set($cfg, $val);
             }
+            // Prioritas: branding_brand_text → mail.from.name (kalau di-set & tidak kosong).
+            // Tujuan: nama brand baru otomatis tercermin di "From" email tanpa perlu
+            // edit mail_from_name terpisah. Kalau admin mau override khusus,
+            // bisa edit mail_from_name dan set branding_brand_text kosong.
+            $brand = \App\Models\SystemSetting::get('branding_brand_text');
+            if ($brand !== null && trim($brand) !== '') {
+                Config::set('mail.from.name', $brand);
+                // app.name juga ikut sinkron biar config('app.name') konsisten
+                Config::set('app.name', $brand);
+            }
             // Fail-fast SMTP timeout (detik)
             Config::set('mail.mailers.smtp.timeout', 25);
         } catch (\Throwable $e) {
