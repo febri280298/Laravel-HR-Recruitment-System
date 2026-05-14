@@ -23,16 +23,30 @@
     })->values();
 
     $sessionsGridData = $sessions->map(function($app) use ($companyColors) {
-        $session = $app->psikotestSessions->whereIn('status',['pending','in_progress'])->first() ?? $app->psikotestSessions->first();
+        // Pick session yang relevan: prioritas in-flight (pending/in_progress) →
+        // completed-but-not-released → latest fallback.
+        $session = $app->psikotestSessions->whereIn('status',['pending','in_progress'])->first()
+                ?? $app->psikotestSessions->where('status','completed')->whereNull('result_released_at')->first()
+                ?? $app->psikotestSessions->first();
         $coCode = $app->job?->company?->code;
         $coCol  = $companyColors[$coCode] ?? ['#64748B','#F1F5F9'];
-        $stMap = ['pending'=>['#FEF3C7','#D97706','⏳ Menunggu'],'in_progress'=>['#DBEAFE','#2563EB','🔄 Dikerjakan'],'completed'=>['#D1FAE5','#059669','✅ Selesai']];
+        // Status badge label per state (termasuk completed dengan pass/fail)
         $st = $session?->status ?? 'pending';
-        $stColors = $stMap[$st] ?? ['#F1F5F9','#475569', ucfirst($st)];
+        $stColors = match(true) {
+            $st === 'pending'     => ['#FEF3C7','#D97706','⏳ Menunggu'],
+            $st === 'in_progress' => ['#DBEAFE','#2563EB','🔄 Dikerjakan'],
+            $st === 'completed' && $session?->result === 'pass' => ['#D1FAE5','#065F46','✅ Lulus — Perlu Release'],
+            $st === 'completed' && $session?->result === 'fail' => ['#FEE2E2','#991B1B','❌ Tidak Lulus — Perlu Review'],
+            $st === 'completed'   => ['#E0E7FF','#3730A3','✅ Selesai — Perlu Review'],
+            default               => ['#F1F5F9','#475569', ucfirst($st)],
+        };
         return [
             'app_id'             => $app->id,
             'session_id'         => $session?->id,
             'session_status'     => $st,
+            'result'             => $session?->result,            // 'pass' | 'fail' | 'pending'
+            'is_released'        => $session?->result_released_at ? true : false,
+            'passing_score'      => $session?->package?->passing_score ?? 60,
             'name'               => $app->user->name,
             'initial'            => mb_substr($app->user->name, 0, 1),
             'email'              => $app->user->email ?? '',
@@ -51,6 +65,9 @@
             'status_label'       => $stColors[2],
             'score'              => $session?->score !== null ? $session->score : null,
             'session_link'       => $session ? url('/applicant/psikotest/'.$session->id) : '',
+            'release_url'        => $session ? route('hrd.nonstaff.psikotest.release', $session) : '',
+            'override_pass_url'  => $session ? route('hrd.nonstaff.psikotest.override-pass', $session) : '',
+            'csrf'               => csrf_token(),
         ];
     })->values();
 @endphp
@@ -485,18 +502,50 @@ document.addEventListener('keydown', e => {
     const scoreRenderer = (params) => `<span style="font-size:14px;font-weight:800;color:#1E293B;">${params.value !== null ? esc(params.value) : '—'}</span>`;
     const sessActionRenderer = (params) => {
         const r = params.data;
-        if (!r.session_id || !['pending','in_progress'].includes(r.session_status)) return '<span style="color:#CBD5E1;font-size:12px;">—</span>';
+        if (!r.session_id) return '<span style="color:#CBD5E1;font-size:12px;">—</span>';
         const safeName    = escAttr(r.name).replace(/'/g, "\\'");
         const safeEmail   = escAttr(r.email).replace(/'/g, "\\'");
         const safeJob     = escAttr(r.job_title).replace(/'/g, "\\'");
         const safeCompany = escAttr(r.job_company).replace(/'/g, "\\'");
         const safeLink    = escAttr(r.session_link).replace(/'/g, "\\'");
-        const invIc       = r.invitation_sent_at ? 'envelope-arrow-up' : 'envelope';
-        const invLb       = r.invitation_sent_at ? 'Resend' : 'Email';
-        const invStyle    = r.invitation_sent_at
-            ? 'background:#F8FAFC;color:#64748B;border:1.5px solid #E2E8F0;'
-            : 'background:#CFFAFE;color:#0E7490;border:1.5px solid #67E8F9;';
-        return `<button class="btn btn-sm fw-bold" style="${invStyle}border-radius:8px;font-size:11px;padding:5px 11px;cursor:pointer;" onclick="openInviteEmailSingle_pk(${r.app_id},'${safeName}','${safeEmail}','${safeJob}','${safeCompany}','${r.expires_at_sub}','${safeLink}')"><i class="bi bi-${invIc}"></i> ${invLb}</button>`;
+
+        // CASE 1: pending/in_progress → tombol Email/Resend invitation
+        if (['pending','in_progress'].includes(r.session_status)) {
+            const invIc    = r.invitation_sent_at ? 'envelope-arrow-up' : 'envelope';
+            const invLb    = r.invitation_sent_at ? 'Resend' : 'Email';
+            const invStyle = r.invitation_sent_at
+                ? 'background:#F8FAFC;color:#64748B;border:1.5px solid #E2E8F0;'
+                : 'background:#CFFAFE;color:#0E7490;border:1.5px solid #67E8F9;';
+            return `<button class="btn btn-sm fw-bold" style="${invStyle}border-radius:8px;font-size:11px;padding:5px 11px;cursor:pointer;" onclick="openInviteEmailSingle_pk(${r.app_id},'${safeName}','${safeEmail}','${safeJob}','${safeCompany}','${r.expires_at_sub}','${safeLink}')"><i class="bi bi-${invIc}"></i> ${invLb}</button>`;
+        }
+
+        // CASE 2: completed → tombol Release + Override-Pass (kalau fail)
+        if (r.session_status === 'completed' && !r.is_released) {
+            const score = r.score ?? 0;
+            const isFail = r.result === 'fail';
+            const releaseBtn = `
+                <form method="POST" action="${escAttr(r.release_url)}" style="display:inline;margin:0;" onsubmit="return confirm('Release hasil ke ${safeName}?\\nSkor: ${score}% — ${isFail ? 'TIDAK LULUS' : 'LULUS'}\\n\\nKandidat akan menerima email pemberitahuan.')">
+                    <input type="hidden" name="_token" value="${escAttr(r.csrf)}">
+                    <button type="submit" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#065F46,#059669);color:#fff;border-radius:7px;font-size:11px;padding:5px 11px;border:none;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,.25);" title="Release hasil ${isFail ? 'TIDAK LULUS' : 'LULUS'} (skor ${score}%)">
+                        <i class="bi bi-send-check-fill me-1"></i>Release
+                    </button>
+                </form>`;
+            // Tombol Loloskan hanya untuk yang FAIL — override result jadi pass lalu release
+            const overrideBtn = isFail ? `
+                <form method="POST" action="${escAttr(r.override_pass_url)}" style="display:inline;margin:0;" onsubmit="return confirm('LOLOSKAN ${safeName}?\\nSkor: ${score}% (di bawah passing ${r.passing_score}%)\\n\\nKandidat akan dianggap LULUS dan masuk ke tahap berikutnya. Email pemberitahuan kelulusan akan dikirim.')">
+                    <input type="hidden" name="_token" value="${escAttr(r.csrf)}">
+                    <button type="submit" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#D97706,#F59E0B);color:#fff;border-radius:7px;font-size:11px;padding:5px 11px;border:none;cursor:pointer;box-shadow:0 2px 6px rgba(217,119,6,.25);" title="Override — paksa LULUS meskipun skor di bawah passing">
+                        <i class="bi bi-shield-check me-1"></i>Loloskan
+                    </button>
+                </form>` : '';
+            return `<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-start;">${releaseBtn}${overrideBtn}</div>`;
+        }
+
+        // CASE 3: completed & already released (defensive — biasanya tidak muncul di list ini)
+        if (r.is_released) {
+            return `<span style="background:#E0E7FF;color:#3730A3;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;"><i class="bi bi-eye-fill me-1"></i>Sudah Released</span>`;
+        }
+        return '<span style="color:#CBD5E1;font-size:12px;">—</span>';
     };
 
     const sessCols = [
@@ -507,7 +556,7 @@ document.addEventListener('keydown', e => {
         { headerName: 'Email Undangan', field: 'invitation_sent_at', minWidth: 160, cellRenderer: invitationRenderer, filter: 'agTextColumnFilter', filterParams:{buttons:['clear']} },
         { headerName: 'Status', field: 'session_status', minWidth: 130, cellRenderer: sessStatusRenderer, filter: 'agTextColumnFilter', filterParams:{buttons:['clear']} },
         { headerName: 'Skor', field: 'score', minWidth: 80, cellRenderer: scoreRenderer, filter: 'agNumberColumnFilter', filterParams:{buttons:['clear']} },
-        { headerName: 'Aksi', minWidth: 130, cellRenderer: sessActionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
+        { headerName: 'Aksi', minWidth: 210, cellRenderer: sessActionRenderer, sortable: false, filter: false, resizable: false, floatingFilter: false, suppressMenu: true },
     ];
 
     const defaultColDef = { sortable: true, filter: true, floatingFilter: true, resizable: true, suppressMenu: true, suppressHeaderMenuButton: true };

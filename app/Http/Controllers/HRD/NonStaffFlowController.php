@@ -891,6 +891,37 @@ class NonStaffFlowController extends Controller
     /**
      * Release hasil psikotest non-staff ke kandidat — update status app + kirim email.
      */
+    /**
+     * Override result jadi 'pass' untuk kandidat yang fail, lalu langsung release.
+     * Use case: HRD ingin meloloskan kandidat meskipun skor di bawah passing
+     * (misal karena pertimbangan lain — pengalaman, soft skill, dll).
+     */
+    public function psikotestOverridePass(Request $request, \App\Models\PsikotestSession $session)
+    {
+        $this->assertNonStaff($session->application);
+        if ($session->status !== 'completed') {
+            return back()->with('error','Sesi belum selesai dikerjakan kandidat.');
+        }
+        if ($session->result_released_at) {
+            return back()->with('error','Hasil sudah di-release sebelumnya.');
+        }
+
+        $score = $session->score ?? 0;
+        $session->update([
+            'result'             => 'pass',
+            'result_released_at' => now(),
+            'released_by'        => auth()->id(),
+            'notes'              => trim(($session->notes ? $session->notes."\n" : '') . '[Override] HRD meloloskan kandidat meski skor '.$score.'% di bawah passing '.($session->package?->passing_score ?? 60).'%'),
+        ]);
+        $session->application->updateStatus('psikotest_passed', "Lulus Psikotest (OVERRIDE) — skor {$score}%");
+
+        $r = $this->sendPsikotestResultEmail($session);
+        $msg = "✅ Kandidat di-loloskan (Override). Skor {$score}%.";
+        if ($r['ok']) $msg .= " 📧 Email terkirim ke {$r['msg']}.";
+        else          $msg .= " ⚠️ Email gagal: {$r['msg']}.";
+        return back()->with('success', $msg);
+    }
+
     public function psikotestReleaseResult(Request $request, \App\Models\PsikotestSession $session)
     {
         $this->assertNonStaff($session->application);

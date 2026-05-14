@@ -342,6 +342,7 @@ Route::middleware(['auth'])->prefix('hrd')->name('hrd.')->group(function () {
     Route::post('/nonstaff/psikotest/bulk-assign',               [NonStaffFlowController::class, 'psikotestBulkAssign'])->name('nonstaff.psikotest.bulk-assign');
     Route::post('/nonstaff/psikotest/skip',                      [NonStaffFlowController::class, 'psikotestSkip'])->name('nonstaff.psikotest.skip');
     Route::post('/nonstaff/psikotest/{session}/release',         [NonStaffFlowController::class, 'psikotestReleaseResult'])->name('nonstaff.psikotest.release')->whereNumber('session');
+    Route::post('/nonstaff/psikotest/{session}/override-pass',   [NonStaffFlowController::class, 'psikotestOverridePass'])->name('nonstaff.psikotest.override-pass')->whereNumber('session');
     Route::post('/nonstaff/psikotest/bulk-release',              [NonStaffFlowController::class, 'psikotestBulkReleaseResult'])->name('nonstaff.psikotest.bulk-release');
     Route::post('/nonstaff/skip-stage',                          [NonStaffFlowController::class, 'skipStage'])->name('nonstaff.skip-stage');
 
