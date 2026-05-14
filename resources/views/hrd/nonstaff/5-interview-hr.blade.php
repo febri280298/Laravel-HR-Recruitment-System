@@ -717,6 +717,11 @@ document.addEventListener('keydown', e => {
         suppressRowClickSelection: true, animateRows: true,
         pagination: true, paginationPageSize: 25, paginationPageSizeSelector: [10, 25, 50, 100],
         rowHeight: 62, headerHeight: 42, floatingFiltersHeight: 38,
+        // domLayout autoHeight: grid auto-size berdasarkan jumlah row.
+        // Tanpa ini, container hanya min-height 180px tanpa explicit height →
+        // AG Grid tidak bisa hitung height → row tidak ter-render (data ada
+        // di pagination tapi area tabel kosong).
+        domLayout: 'autoHeight',
     };
 
     function go() {
