@@ -7,6 +7,32 @@
     $companyLogoUrl = ($company && $company->logo) ? rtrim(config('app.url'), '/') . '/storage/' . $company->logo : null;
     // Prioritas logo di header email: logo perusahaan → logo branding → text fallback
     $headerLogoUrl = $companyLogoUrl ?: $brandLogoUrl;
+
+    // Auto-linkify bodyMessage:
+    // - URL http(s)://... → wrap <a> (untuk link meeting Zoom/Teams/Meet/psikotest)
+    // - Line "📍 Lokasi : <alamat>" → wrap alamat dengan link Google Maps search
+    // - Escape HTML dulu supaya aman dari injection
+    $bodyHtml = e($bodyMessage);
+    // Linkify URL → <a href> (process dulu sebelum location agar URL di lokasi tidak double-wrap)
+    $bodyHtml = preg_replace_callback(
+        '/(https?:\/\/[^\s<>"]+)/i',
+        fn($m) => '<a href="'.$m[1].'" target="_blank" style="color:#2563EB;text-decoration:underline;font-weight:600;word-break:break-all;">'.$m[1].'</a>',
+        $bodyHtml
+    );
+    // Linkify location line: "📍 Lokasi : <alamat>" → clickable Google Maps
+    // Skip kalau value sudah berisi URL (online meeting) — already linked above
+    $bodyHtml = preg_replace_callback(
+        '/(📍\s*Lokasi\s*[:：]\s*)([^\n<]+)/u',
+        function($m) {
+            $loc = trim($m[2]);
+            // Skip kalau sudah ke-linkify (mengandung <a href)
+            if (str_contains($loc, '<a ')) return $m[0];
+            $q = urlencode($loc);
+            $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$q}";
+            return $m[1].'<a href="'.$mapsUrl.'" target="_blank" style="color:#2563EB;text-decoration:underline;font-weight:600;">'.$loc.' 🗺️</a>';
+        },
+        $bodyHtml
+    );
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -45,7 +71,7 @@
                         <div style="font-size:15px;font-weight:700;color:#047857;">✅ Lulus tahap "{{ $stageLabel }}"</div>
                     </div>
 
-                    <div style="font-size:14px;line-height:1.7;color:#374151;white-space:pre-line;">{{ $bodyMessage }}</div>
+                    <div style="font-size:14px;line-height:1.7;color:#374151;white-space:pre-line;">{!! $bodyHtml !!}</div>
 
                     <table width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 6px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
                         <tr><td style="padding:14px 18px;">
