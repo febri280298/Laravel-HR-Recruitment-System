@@ -552,8 +552,15 @@ class StaffFlowController extends Controller
         $companyId  = $req->company_id;
         $categoryId = $req->category_id;
 
+        // Interview yang dianggap "aktif" — cancelled tidak ikut, supaya
+        // kandidat dengan HR/User interview cancelled tetap muncul di "Siap"
+        // untuk di-jadwalkan ulang.
+        $ivActiveStatuses = ['scheduled','completed','rescheduled'];
+
         $readyHR  = $this->staffQuery()->where('status','screening_passed')
-            ->whereDoesntHave('interviews', fn($q) => $q->where('interview_type','hr'))
+            ->whereDoesntHave('interviews', fn($q) =>
+                $q->where('interview_type','hr')->whereIn('status', $ivActiveStatuses)
+            )
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
             ->latest()->get();
@@ -570,7 +577,9 @@ class StaffFlowController extends Controller
             ->latest()->get();
 
         $readyUser = $this->staffQuery()->where('status','interview_hr_passed')
-            ->whereDoesntHave('interviews', fn($q) => $q->where('interview_type','user'))
+            ->whereDoesntHave('interviews', fn($q) =>
+                $q->where('interview_type','user')->whereIn('status', $ivActiveStatuses)
+            )
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
             ->latest()->get();

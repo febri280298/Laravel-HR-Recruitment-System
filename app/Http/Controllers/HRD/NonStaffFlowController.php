@@ -273,11 +273,16 @@ class NonStaffFlowController extends Controller
         $searchReady     = $request->search_ready;
         $searchScheduled = $request->search_scheduled;
 
+        // Pre-interview yang dianggap "aktif" — cancelled tidak ikut.
+        $preActiveStatuses = ['scheduled','completed','rescheduled'];
+
         // Siap dijadwalkan pre interview
         $readyToSchedule = $this->nonStaffQuery()
             ->with(['user','job.company'])
             ->where('status', 'doc_screening_passed')
-            ->whereDoesntHave('interviews', fn($q) => $q->where('interview_type','pre_screening'))
+            ->whereDoesntHave('interviews', fn($q) =>
+                $q->where('interview_type','pre_screening')->whereIn('status', $preActiveStatuses)
+            )
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
             ->when($searchReady, fn($q) => $q->whereHas('user', fn($u) => $u->where('name','like',"%{$searchReady}%")))
@@ -286,7 +291,9 @@ class NonStaffFlowController extends Controller
         // Sudah dijadwalkan / berlangsung
         $scheduled = $this->nonStaffQuery()
             ->with(['user','job.company','interviews' => fn($q) => $q->where('interview_type','pre_screening')->with('results')])
-            ->whereHas('interviews', fn($q) => $q->where('interview_type','pre_screening'))
+            ->whereHas('interviews', fn($q) =>
+                $q->where('interview_type','pre_screening')->whereIn('status', $preActiveStatuses)
+            )
             ->whereIn('status', ['doc_screening_passed','pre_interview'])
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
@@ -503,11 +510,16 @@ class NonStaffFlowController extends Controller
         $searchReady     = $request->search_ready;
         $searchScheduled = $request->search_scheduled;
 
+        // Interview USER yang dianggap "aktif" — cancelled tidak ikut.
+        $userActiveStatuses = ['scheduled','completed','rescheduled'];
+
         // Siap dijadwalkan Interview User (lulus Psikotes — flow baru: Psikotes mendahului Interview User)
         $readyToSchedule = $this->nonStaffQuery()
             ->with(['user','job.company'])
             ->whereIn('status', ['psikotest_passed','pre_interview_passed']) // pre_interview_passed legacy
-            ->whereDoesntHave('interviews', fn($q) => $q->where('interview_type','user'))
+            ->whereDoesntHave('interviews', fn($q) =>
+                $q->where('interview_type','user')->whereIn('status', $userActiveStatuses)
+            )
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
             ->when($searchReady, fn($q) => $q->whereHas('user', fn($u) => $u->where('name','like',"%{$searchReady}%")))
@@ -516,7 +528,9 @@ class NonStaffFlowController extends Controller
         // Sudah dijadwalkan / berlangsung
         $scheduled = $this->nonStaffQuery()
             ->with(['user','job.company','interviews' => fn($q) => $q->where('interview_type','user')])
-            ->whereHas('interviews', fn($q) => $q->where('interview_type','user'))
+            ->whereHas('interviews', fn($q) =>
+                $q->where('interview_type','user')->whereIn('status', $userActiveStatuses)
+            )
             ->whereIn('status', ['psikotest_passed','pre_interview_passed','interview_user'])
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
@@ -1046,12 +1060,20 @@ class NonStaffFlowController extends Controller
         $searchReady  = $request->search_ready;
         $searchActive = $request->search_active;
 
+        // Filter interview HR yang dianggap "aktif" (yang membuat kandidat
+        // tidak perlu di-jadwalkan ulang). Cancelled TIDAK masuk hitungan —
+        // kandidat dengan HR interview cancelled harus tetap muncul di "Siap"
+        // supaya bisa di-jadwalkan ulang.
+        $hrActiveStatuses = ['scheduled','completed','rescheduled'];
+
         // Siap Interview HR — paginate 5
         // Flow baru: setelah Interview User → Interview HR (sebelumnya setelah Psikotes)
         $readyForHR = $this->nonStaffQuery()
             ->with(['user','job.company','job.department'])
             ->whereIn('status', ['interview_user_passed','psikotest_passed']) // psikotest_passed = legacy
-            ->whereDoesntHave('interviews', fn($q) => $q->where('interview_type','hr'))
+            ->whereDoesntHave('interviews', fn($q) =>
+                $q->where('interview_type','hr')->whereIn('status', $hrActiveStatuses)
+            )
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
             ->when($searchReady, fn($q) => $q->where(function($q2) use ($searchReady) {
@@ -1060,10 +1082,12 @@ class NonStaffFlowController extends Controller
             }))
             ->latest()->limit(500)->get();
 
-        // Aktif di tahap interview HR — paginate 5
+        // Aktif di tahap interview HR — punya interview HR yang aktif
         $active = $this->nonStaffQuery()
             ->with(['user','job.company','job.department','interviews.results'])
-            ->whereHas('interviews', fn($q) => $q->where('interview_type','hr'))
+            ->whereHas('interviews', fn($q) =>
+                $q->where('interview_type','hr')->whereIn('status', $hrActiveStatuses)
+            )
             ->whereIn('status', ['interview_user_passed','psikotest_passed','interview_hr'])
             ->when($companyId, fn($q) => $q->whereHas('job', fn($j) => $j->where('company_id', $companyId)))
             ->when($categoryId, fn($q) => $q->whereHas('job', fn($j) => $j->where('category_id', $categoryId)))
