@@ -14,7 +14,7 @@ class JobController extends Controller
 {
     public function index(Request $request)
     {
-        $query = JobPosition::with(['department','category','company'])
+        $query = JobPosition::with(['department','category','company','requirements'])
             ->withCount('applications');
 
         // ── Search ──
@@ -64,7 +64,7 @@ class JobController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $validated = $request->validate([
             'title'           => 'required|string|max:255',
             'code'            => 'required|string|max:50|unique:job_positions,code',
             'position_type'   => 'nullable|in:staff,non_staff',
@@ -81,10 +81,36 @@ class JobController extends Controller
             'open_date'       => 'nullable|date',
             'close_date'      => 'nullable|date|after_or_equal:open_date',
             'status'          => 'nullable|in:draft,active,paused,closed',
+            'requirements'    => 'nullable|string', // multiline textarea, 1 baris = 1 requirement
         ]);
-        $data['created_by'] = auth()->id();
-        JobPosition::create($data);
+        $requirementsRaw = $validated['requirements'] ?? '';
+        unset($validated['requirements']);
+        $validated['created_by'] = auth()->id();
+        $job = JobPosition::create($validated);
+        $this->syncRequirements($job, $requirementsRaw);
         return redirect()->route('hrd.jobs')->with('success','Lowongan berhasil dibuat!');
+    }
+
+    /**
+     * Sync requirements dari textarea (1 baris = 1 requirement).
+     * Replace strategy — hapus semua existing lalu insert baru. Sederhana karena
+     * volume requirements per job kecil (<20) dan tidak ada relasi child lain.
+     */
+    protected function syncRequirements(JobPosition $job, ?string $raw): void
+    {
+        $lines = collect(preg_split('/\r?\n/', (string) $raw))
+            ->map(fn($l) => trim($l))
+            ->filter(fn($l) => $l !== '')
+            ->values();
+        $job->requirements()->delete();
+        foreach ($lines as $line) {
+            \App\Models\JobRequirement::create([
+                'job_position_id'  => $job->id,
+                'requirement_type' => 'general',
+                'description'      => $line,
+                'is_mandatory'     => true,
+            ]);
+        }
     }
 
     public function edit(JobPosition $job)
@@ -97,7 +123,7 @@ class JobController extends Controller
 
     public function update(Request $request, JobPosition $job)
     {
-        $data = $request->validate([
+        $validated = $request->validate([
             'title'           => 'required|string|max:255',
             'position_type'   => 'nullable|in:staff,non_staff',
             'company_id'      => 'required|exists:companies,id',
@@ -113,9 +139,13 @@ class JobController extends Controller
             'open_date'       => 'nullable|date',
             'close_date'      => 'nullable|date|after_or_equal:open_date',
             'status'          => 'nullable|in:draft,active,paused,closed',
+            'requirements'    => 'nullable|string',
         ]);
+        $requirementsRaw = $validated['requirements'] ?? '';
+        unset($validated['requirements']);
         // Tidak ikutkan: code (immutable), created_by (tidak boleh diubah dari form)
-        $job->update($data);
+        $job->update($validated);
+        $this->syncRequirements($job, $requirementsRaw);
         return redirect()->route('hrd.jobs')->with('success','Lowongan berhasil diperbarui!');
     }
 

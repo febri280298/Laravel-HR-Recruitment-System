@@ -80,6 +80,11 @@
             'days_left'       => $daysLeft,
             'status'          => $job->status,
             'description'     => $job->description ?? '',
+            // Gabungkan semua requirements jadi 1 string multiline (1 baris = 1 requirement)
+            // untuk di-fill ke textarea edit modal.
+            'requirements'    => $job->requirements
+                                    ? $job->requirements->pluck('description')->implode("\n")
+                                    : '',
         ];
     })->values();
 @endphp
@@ -268,6 +273,16 @@
                     <div class="col-md-6"><label class="form-label">Tanggal Buka</label><input type="date" name="open_date" class="form-control" value="{{ date('Y-m-d') }}"></div>
                     <div class="col-md-6"><label class="form-label">Tanggal Tutup</label><input type="date" name="close_date" class="form-control"></div>
                     <div class="col-12"><label class="form-label">Deskripsi Pekerjaan <span class="text-danger">*</span></label><textarea name="description" class="form-control" rows="4" required placeholder="Tulis deskripsi pekerjaan secara detail..."></textarea></div>
+                    <div class="col-12">
+                        <label class="form-label d-flex align-items-center justify-content-between">
+                            <span>Kualifikasi / Persyaratan</span>
+                            <span style="font-size:11px;color:#94A3B8;font-weight:500;">Satu kualifikasi per baris</span>
+                        </label>
+                        <textarea name="requirements" class="form-control" rows="6" placeholder="Pendidikan minimal S1 Teknik Informatika&#10;Pengalaman 2+ tahun di Laravel&#10;Mahir MySQL & Redis&#10;Bisa bekerja dalam tim&#10;Bersedia ditempatkan di Jakarta"></textarea>
+                        <div style="font-size:11px;color:#94A3B8;margin-top:4px;line-height:1.5;">
+                            💡 Tulis tiap kualifikasi di baris baru — akan tampil sebagai daftar bullet di halaman detail lowongan pelamar.
+                        </div>
+                    </div>
                     <div class="col-12"><div class="section-divider"><i class="bi bi-toggles me-1"></i>Pengaturan</div></div>
                     <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select"><option value="draft">Draft</option><option value="active">Aktif (Publish)</option></select></div>
                     <div class="col-md-6">
@@ -333,6 +348,16 @@
                     <div class="col-md-6"><label class="form-label">Tanggal Buka</label><input type="date" name="open_date" id="edit_open_date" class="form-control"></div>
                     <div class="col-md-6"><label class="form-label">Tanggal Tutup</label><input type="date" name="close_date" id="edit_close_date" class="form-control"></div>
                     <div class="col-12"><label class="form-label">Deskripsi Pekerjaan <span class="text-danger">*</span></label><textarea name="description" id="edit_description" class="form-control" rows="4" required></textarea></div>
+                    <div class="col-12">
+                        <label class="form-label d-flex align-items-center justify-content-between">
+                            <span>Kualifikasi / Persyaratan</span>
+                            <span style="font-size:11px;color:#94A3B8;font-weight:500;">Satu kualifikasi per baris</span>
+                        </label>
+                        <textarea name="requirements" id="edit_requirements" class="form-control" rows="6" placeholder="Pendidikan minimal S1 Teknik Informatika&#10;Pengalaman 2+ tahun di Laravel&#10;Mahir MySQL & Redis"></textarea>
+                        <div style="font-size:11px;color:#94A3B8;margin-top:4px;line-height:1.5;">
+                            💡 Tulis tiap kualifikasi di baris baru. Existing data akan terisi otomatis.
+                        </div>
+                    </div>
                     <div class="col-12"><div class="section-divider"><i class="bi bi-toggles me-1"></i>Pengaturan</div></div>
                     <div class="col-md-6"><label class="form-label">Status</label><select name="status" id="edit_status" class="form-select"><option value="draft">Draft</option><option value="active">Aktif</option><option value="closed">Ditutup</option><option value="paused">Dijeda</option></select></div>
                     <div class="col-md-6">
@@ -489,26 +514,58 @@ function openHapusModal(id, nama) {
 }
 
 // ── Edit ──
-function bukaModalEdit(id,title,code,deptId,catId,empType,workType,quota,location,salMin,salMax,openDate,closeDate,status,description,companyId,positionType) {
-    document.getElementById('formEditLowongan').action = '{{ url("hrd/jobs") }}/'+id;
-    document.getElementById('editModalSubtitle').textContent = title;
-    document.getElementById('edit_title').value           = title;
-    document.getElementById('edit_code').value            = code;
-    document.getElementById('edit_department_id').value   = deptId;
-    document.getElementById('edit_category_id').value     = catId;
-    document.getElementById('edit_employment_type').value = empType;
-    document.getElementById('edit_work_type').value       = workType;
-    document.getElementById('edit_quota').value           = quota;
-    document.getElementById('edit_location').value        = location;
-    document.getElementById('edit_salary_min').value      = salMin!='null'?salMin:'';
-    document.getElementById('edit_salary_max').value      = salMax!='null'?salMax:'';
-    document.getElementById('edit_open_date').value       = openDate;
-    document.getElementById('edit_close_date').value      = closeDate;
-    document.getElementById('edit_status').value          = status;
-    document.getElementById('edit_description').value     = description;
-    document.querySelectorAll('.edit-company-radio').forEach(r=>r.checked=(r.value==companyId));
+// Helper baru: lookup data dari window._jobsData biar tidak perlu pass
+// argumen panjang (apalagi requirements multiline yang susah di-escape ke
+// attribute HTML). Dipakai oleh AG Grid actionRenderer.
+function bukaModalEditById(id) {
+    const row = (window._jobsData || []).find(r => Number(r.id) === Number(id));
+    if (!row) { console.error('bukaModalEditById: row not found', id); return; }
+    bukaModalEdit({
+        id:           row.id,
+        title:        row.title,
+        code:         row.code,
+        deptId:       row.department_id,
+        catId:        row.category_id,
+        empType:      row.employment_type,
+        workType:     row.work_type,
+        quota:        row.quota,
+        location:     row.location,
+        salMin:       row.salary_min ?? '',
+        salMax:       row.salary_max ?? '',
+        openDate:     row.open_date || '',
+        closeDate:    row.close_date_iso || '',
+        status:       row.status,
+        description:  row.description || '',
+        requirements: row.requirements || '',
+        companyId:    row.company_id,
+        positionType: row.position_type,
+    });
+}
+
+// Argumen positional terlalu banyak — refactor pakai object agar mudah extend.
+function bukaModalEdit(opts) {
+    const o = (typeof opts === 'object' && opts !== null) ? opts : null;
+    if (!o) { console.error('bukaModalEdit: argumen harus object'); return; }
+    document.getElementById('formEditLowongan').action = '{{ url("hrd/jobs") }}/'+o.id;
+    document.getElementById('editModalSubtitle').textContent = o.title;
+    document.getElementById('edit_title').value           = o.title;
+    document.getElementById('edit_code').value            = o.code;
+    document.getElementById('edit_department_id').value   = o.deptId;
+    document.getElementById('edit_category_id').value     = o.catId;
+    document.getElementById('edit_employment_type').value = o.empType;
+    document.getElementById('edit_work_type').value       = o.workType;
+    document.getElementById('edit_quota').value           = o.quota;
+    document.getElementById('edit_location').value        = o.location;
+    document.getElementById('edit_salary_min').value      = o.salMin!='null'?o.salMin:'';
+    document.getElementById('edit_salary_max').value      = o.salMax!='null'?o.salMax:'';
+    document.getElementById('edit_open_date').value       = o.openDate;
+    document.getElementById('edit_close_date').value      = o.closeDate;
+    document.getElementById('edit_status').value          = o.status;
+    document.getElementById('edit_description').value     = o.description;
+    document.getElementById('edit_requirements').value    = o.requirements || '';
+    document.querySelectorAll('.edit-company-radio').forEach(r=>r.checked=(r.value==o.companyId));
     updateEditCompanyCard();
-    document.querySelectorAll('.postype-radio-edit').forEach(r=>r.checked=(r.value===positionType));
+    document.querySelectorAll('.postype-radio-edit').forEach(r=>r.checked=(r.value===o.positionType));
     updatePostypeEdit();
     openCModal('modalEdit');
 }
@@ -600,8 +657,6 @@ function updatePostypeEdit() { _updatePostype('.postype-card-edit','.postype-rad
     const actionRenderer = (params) => {
         const r = params.data;
         const safeTitle = escJs(r.title);
-        const safeLoc   = escJs(r.location);
-        const safeDesc  = escJs(r.description);
         const viewUrl = '{{ url("/jobs") }}/' + r.id;
         return `<div style="display:flex;gap:6px;align-items:center;justify-content:flex-start;">
             <a class="btn-act" style="background:#ECFEFF;color:#0E7490;text-decoration:none;" onmouseover="this.style.background='#CFFAFE'" onmouseout="this.style.background='#ECFEFF'"
@@ -609,7 +664,7 @@ function updatePostypeEdit() { _updatePostype('.postype-card-edit','.postype-rad
                 <i class="bi bi-eye-fill" style="font-size:11px;"></i> View
             </a>
             <button class="btn-act" style="background:#EEF2FF;color:#4F46E5;" onmouseover="this.style.background='#E0E7FF'" onmouseout="this.style.background='#EEF2FF'"
-                onclick="bukaModalEdit(${r.id},'${safeTitle}','${escAttr(r.code)}',${r.department_id},${r.category_id},'${escAttr(r.employment_type)}','${escAttr(r.work_type)}',${r.quota},'${safeLoc}','${r.salary_min ?? ''}','${r.salary_max ?? ''}','${r.open_date || ''}','${r.close_date_iso || ''}','${escAttr(r.status)}',\`${safeDesc}\`,${r.company_id ?? 'null'},'${escAttr(r.position_type)}')">
+                onclick="bukaModalEditById(${r.id})" title="Edit lowongan">
                 <i class="bi bi-pencil-fill" style="font-size:11px;"></i> Edit
             </button>
             <button class="btn-act" style="background:#FEF2F2;color:#EF4444;" onmouseover="this.style.background='#FEE2E2'" onmouseout="this.style.background='#FEF2F2'"
