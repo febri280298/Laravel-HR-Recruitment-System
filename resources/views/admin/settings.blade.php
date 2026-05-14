@@ -61,8 +61,15 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Google Vision API Key</label>
-                                <input type="text" name="google_vision_key" class="form-control" value="{{ $settings['google_vision_key']??'' }}" placeholder="Opsional">
+                                <label class="form-label fw-semibold">Google Vision API Key <span style="font-size:11px;color:#94A3B8;font-weight:normal;">(OCR KTP)</span></label>
+                                <input type="text" name="google_vision_key" class="form-control" value="{{ $settings['google_vision_key']??'' }}" placeholder="AIzaSy... (untuk OCR KTP)">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Google Maps API Key <span style="font-size:11px;color:#94A3B8;font-weight:normal;">(Autocomplete alamat)</span></label>
+                                <input type="text" name="google_maps_api_key" class="form-control" value="{{ $settings['google_maps_api_key']??'' }}" placeholder="AIzaSy... (Places + Maps JS API)">
+                                <div style="font-size:11px;color:#94A3B8;margin-top:4px;line-height:1.5;">
+                                    💡 Enable <strong>Maps JavaScript API</strong> + <strong>Places API</strong> di Google Cloud Console. Bisa pakai API key yang sama dengan Vision (asal restriksi diizinkan).
+                                </div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Maks. Ukuran File Upload (KB)</label>

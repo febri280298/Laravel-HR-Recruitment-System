@@ -7,8 +7,11 @@
 {{-- $idx dipakai untuk DOM id (boleh hyphen) tapi $jsIdx untuk JS function name (harus tanpa hyphen) --}}
 {{-- $modeLabel — opsional, default "Mode Interview" — bisa override untuk konteks lain (Assessment, MCU dsb) --}}
 @php
-    $jsIdx     = str_replace('-', '_', $idx);
-    $modeLabel = $modeLabel ?? 'Mode Interview';
+    $jsIdx       = str_replace('-', '_', $idx);
+    $modeLabel   = $modeLabel ?? 'Mode Interview';
+    // API key Google Maps (Places). Kalau kosong, autocomplete tidak aktif
+    // dan fallback ke input manual seperti biasa.
+    $lpMapsKey   = \App\Models\SystemSetting::get('google_maps_api_key', '');
 @endphp
 
 <style>
@@ -74,8 +77,9 @@
         <div style="position:relative;">
             <i class="bi bi-geo-alt-fill" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#DC2626;font-size:14px;pointer-events:none;z-index:1;"></i>
             <input type="text" id="lp-addr-{{ $idx }}" oninput="lpUpdate_{{ $jsIdx }}()"
-                placeholder="Mis: Ruang Meeting Lt.3, Jl. Sudirman No. 1, Jakarta"
-                class="lp-input" autocomplete="off">
+                placeholder="{{ $lpMapsKey ? 'Ketik nama tempat/perusahaan, mis: Bonecom Tricom Cikarang' : 'Mis: Ruang Meeting Lt.3, Jl. Sudirman No. 1, Jakarta' }}"
+                class="lp-input" autocomplete="off"
+                @if($lpMapsKey) data-lp-autocomplete="true" @endif>
         </div>
         <div id="lp-map-preview-{{ $idx }}" style="display:none;margin-top:8px;border-radius:10px;overflow:hidden;border:1.5px solid #E2E8F0;">
             <iframe id="lp-map-iframe-{{ $idx }}" width="100%" height="180" frameborder="0"
@@ -85,7 +89,13 @@
                 <i class="bi bi-box-arrow-up-right"></i> Buka di Google Maps
             </a>
         </div>
-        <div style="font-size:11px;color:#94A3B8;margin-top:5px;">💡 Map preview muncul setelah 5+ karakter.</div>
+        @if($lpMapsKey)
+            <div style="font-size:11px;color:#0891B2;margin-top:5px;display:flex;align-items:center;gap:5px;">
+                <i class="bi bi-search"></i> Autocomplete Google Maps aktif — pilih dari saran untuk akurasi.
+            </div>
+        @else
+            <div style="font-size:11px;color:#94A3B8;margin-top:5px;">💡 Map preview muncul setelah 5+ karakter. <span style="color:#D97706;">(Autocomplete nonaktif — set Google Maps API Key di Admin Settings)</span></div>
+        @endif
     </div>
 
     {{-- ONLINE: meeting URL --}}
@@ -113,6 +123,51 @@
 </div>
 
 @push('scripts')
+@if($lpMapsKey)
+{{-- Load Google Maps + Places API sekali per page (dedup via window flag).
+     Callback initLpGoogleAutocomplete() akan attach autocomplete ke semua
+     input dengan data-lp-autocomplete. --}}
+<script>
+(function() {
+    if (window._lpMapsLoading || window._lpMapsReady) return;
+    window._lpMapsLoading = true;
+    window._lpMapsAutocompleteInstances = window._lpMapsAutocompleteInstances || new WeakSet();
+    window.initLpGoogleAutocomplete = function() {
+        window._lpMapsReady = true;
+        document.querySelectorAll('input[data-lp-autocomplete="true"]').forEach(function(input) {
+            if (window._lpMapsAutocompleteInstances.has(input)) return;
+            try {
+                const ac = new google.maps.places.Autocomplete(input, {
+                    componentRestrictions: { country: 'id' },
+                    fields: ['formatted_address', 'name', 'geometry'],
+                });
+                ac.addListener('place_changed', function() {
+                    const p = ac.getPlace();
+                    if (!p || (!p.formatted_address && !p.name)) return;
+                    // Format: "Nama Tempat — Alamat Lengkap" supaya kontekstual di email
+                    input.value = p.name && p.formatted_address && p.name !== p.formatted_address
+                        ? p.name + ' — ' + p.formatted_address
+                        : (p.formatted_address || p.name);
+                    // Trigger oninput supaya map preview ikut update
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                window._lpMapsAutocompleteInstances.add(input);
+            } catch (e) {
+                console.warn('Google Places Autocomplete init failed:', e);
+            }
+        });
+    };
+    const s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?key={{ $lpMapsKey }}&libraries=places&callback=initLpGoogleAutocomplete&loading=async';
+    s.async = true; s.defer = true;
+    s.onerror = function() {
+        console.warn('Google Maps API gagal load — autocomplete tidak aktif. Cek API key & restriction.');
+        window._lpMapsLoading = false;
+    };
+    document.head.appendChild(s);
+})();
+</script>
+@endif
 <script>
 (function(){
     const IDX     = '{{ $idx }}';     // untuk DOM id (boleh hyphen)
@@ -139,6 +194,12 @@
                 const inp = m==='offline' ? $('lp-addr') : $('lp-url');
                 if (inp) inp.focus();
             }, 80);
+        }
+
+        // Re-init Google Places autocomplete kalau API sudah loaded dan ada
+        // input yang belum di-attach (kasus modal dibuka beberapa kali).
+        if (m === 'offline' && window._lpMapsReady && window.initLpGoogleAutocomplete) {
+            setTimeout(window.initLpGoogleAutocomplete, 100);
         }
 
         update();
