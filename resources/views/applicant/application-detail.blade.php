@@ -116,89 +116,82 @@
     $logoBg = $logoBgs[$code] ?? '#0F172A';
 
     // ─── Timeline stages ───────────────────────────────────────
-    // Helper: ranking ordinal untuk setiap status — semakin tinggi = semakin maju
-    // di pipeline. Stage dinyatakan DONE kalau status kandidat sekarang ranking-nya
-    // LEBIH TINGGI dari ranking stage tsb. Stage CURRENT kalau ranking sama.
-    // Dukung legacy alias (screening, staff_medical, interview, dll).
-    $statusRank = [
+    // Pakai 2 tabel ranking terpisah karena flow staff vs non-staff punya
+    // urutan stage berbeda untuk status yang sama (mis. interview_hr di
+    // non-staff itu tahap-5, tapi di staff tahap-3 setelah screening).
+    //
+    // FLOW NON-STAFF (terbaru):
+    //   Apply → Screening Data → Psikotes → Interview User → Interview HR
+    //   → Medical → Offering → Diterima Kerja
+    // FLOW STAFF:
+    //   Apply → Pre Screening → Interview HR → Interview User → Assessment
+    //   → Medical → Offering → Tanda Tangan Kontrak → Resmi Bergabung
+    $statusRankNonStaff = [
         'applied'              => 10,
-        // Screening data (non-staff: doc_screening, staff: screening)
-        'doc_screening'        => 20,
-        'screening'            => 20,
-        'doc_screening_passed' => 25,
-        'screening_passed'     => 25,
-        // Pre-Interview HR (non-staff only)
-        'pre_interview_invite' => 30,
-        'pre_interview'        => 30,
-        'pre_interview_passed' => 35,
-        // Interview User
-        'interview_user_invite'=> 40,
-        'interview_user'       => 40,
+        'doc_screening'        => 20,  'screening'         => 20,  // legacy alias
+        'doc_screening_passed' => 25,  'screening_passed'  => 25,
+        // Legacy pre_interview — treat sudah lewat screening, menuju psikotes
+        'pre_interview'        => 25,  'pre_interview_invite' => 25,
+        'pre_interview_passed' => 28,
+        'psikotest_invite'     => 30,  'psikotest'         => 30,
+        'psikotest_passed'     => 35,
+        'interview_user_invite'=> 40,  'interview_user'    => 40,
         'interview_user_passed'=> 45,
-        // Psikotes (non-staff)
-        'psikotest_invite'     => 50,
-        'psikotest'            => 50,
-        'psikotest_passed'     => 55,
-        // Assessment (staff)
-        'assessment_invite'    => 50,
-        'assessment'           => 50,
-        'assessment_passed'    => 55,
-        // Interview HR
-        'interview_hr_invite'  => 60,
-        'interview_hr'         => 60,
-        'interview_hr_passed'  => 65,
-        'interview'            => 60, // legacy
-        'interview_passed'     => 65, // legacy
-        // Medical Check-up
-        'mcu_invite'           => 70,
-        'medical'              => 70,
-        'staff_medical'        => 70,
-        'medical_passed'       => 75,
-        'staff_medical_passed' => 75,
-        // Offering
-        'offering_invite'      => 80,
-        'offering'             => 80,
-        'offering_accepted'    => 85,
-        // Contract / hired
-        'contract'             => 90,
-        'staff_contract'       => 90,
+        'interview_hr_invite'  => 50,  'interview_hr'      => 50,  'interview' => 50,
+        'interview_hr_passed'  => 55,  'interview_passed'  => 55,
+        'mcu_invite'           => 60,  'medical'           => 60,  'staff_medical' => 60,
+        'medical_passed'       => 65,  'staff_medical_passed' => 65,
+        'offering_invite'      => 70,  'offering'          => 70,
+        'offering_accepted'    => 75,
         'hired'                => 100,
     ];
+    $statusRankStaff = [
+        'applied'              => 10,
+        'screening'            => 20,
+        'screening_passed'     => 25,
+        'interview_hr_invite'  => 30,  'interview_hr'      => 30,
+        'interview_hr_passed'  => 35,
+        'interview_user_invite'=> 40,  'interview_user'    => 40,
+        'interview_user_passed'=> 45,
+        'assessment_invite'    => 50,  'assessment'        => 50,
+        'assessment_passed'    => 55,
+        'mcu_invite'           => 60,  'staff_medical'     => 60,  'medical' => 60,
+        'staff_medical_passed' => 65,  'medical_passed'    => 65,
+        'offering_invite'      => 70,  'offering'          => 70,
+        'offering_accepted'    => 75,
+        'contract'             => 80,  'staff_contract'    => 80,
+        'hired'                => 100,
+    ];
+    $statusRank  = $isStaff ? $statusRankStaff : $statusRankNonStaff;
     $currentRank = $statusRank[$application->status] ?? 10;
 
-    // Stages punya 'rank' — kalau status rank >= stage rank → done/current.
     $stagesNonStaff = [
-        ['key'=>'apply',          'label'=>'Lamaran Terkirim',     'icon'=>'bi-send-fill',          'rank'=>10],
-        ['key'=>'screening',      'label'=>'Screening Data',       'icon'=>'bi-file-earmark-check', 'rank'=>20],
-        ['key'=>'pre_interview',  'label'=>'Pre-Interview HR',     'icon'=>'bi-chat-square-dots-fill','rank'=>30],
-        ['key'=>'interview_user', 'label'=>'Interview User',       'icon'=>'bi-people-fill',        'rank'=>40],
-        ['key'=>'psikotest',      'label'=>'Psikotes',             'icon'=>'bi-clipboard-check-fill','rank'=>50],
-        ['key'=>'interview_hr',   'label'=>'Interview HR',         'icon'=>'bi-mic-fill',           'rank'=>60],
-        ['key'=>'mcu',            'label'=>'Medical Check-up',     'icon'=>'bi-clipboard-pulse',    'rank'=>70],
-        ['key'=>'offering',       'label'=>'Offering Letter',      'icon'=>'bi-envelope-paper-fill','rank'=>80],
-        ['key'=>'hired',          'label'=>'Diterima Kerja',       'icon'=>'bi-trophy-fill',        'rank'=>100],
+        ['key'=>'apply',          'label'=>'Lamaran Terkirim',     'icon'=>'bi-send-fill',           'rank'=>10],
+        ['key'=>'screening',      'label'=>'Screening Data',       'icon'=>'bi-file-earmark-check',  'rank'=>20],
+        ['key'=>'psikotest',      'label'=>'Psikotes',             'icon'=>'bi-clipboard-check-fill','rank'=>30],
+        ['key'=>'interview_user', 'label'=>'Interview User',       'icon'=>'bi-people-fill',         'rank'=>40],
+        ['key'=>'interview_hr',   'label'=>'Interview HR',         'icon'=>'bi-mic-fill',            'rank'=>50],
+        ['key'=>'mcu',            'label'=>'Medical Check-up',     'icon'=>'bi-clipboard-pulse',     'rank'=>60],
+        ['key'=>'offering',       'label'=>'Offering Letter',      'icon'=>'bi-envelope-paper-fill', 'rank'=>70],
+        ['key'=>'hired',          'label'=>'Diterima Kerja',       'icon'=>'bi-trophy-fill',         'rank'=>100],
     ];
 
     $stagesStaff = [
-        ['key'=>'apply',          'label'=>'Lamaran Terkirim',     'icon'=>'bi-send-fill',          'rank'=>10],
-        ['key'=>'screening',      'label'=>'Pre Screening',        'icon'=>'bi-funnel-fill',        'rank'=>20],
-        ['key'=>'interview_hr',   'label'=>'Interview HR',         'icon'=>'bi-mic-fill',           'rank'=>60],
-        ['key'=>'interview_user', 'label'=>'Interview User',       'icon'=>'bi-people-fill',        'rank'=>40],
+        ['key'=>'apply',          'label'=>'Lamaran Terkirim',     'icon'=>'bi-send-fill',           'rank'=>10],
+        ['key'=>'screening',      'label'=>'Pre Screening',        'icon'=>'bi-funnel-fill',         'rank'=>20],
+        ['key'=>'interview_hr',   'label'=>'Interview HR',         'icon'=>'bi-mic-fill',            'rank'=>30],
+        ['key'=>'interview_user', 'label'=>'Interview User',       'icon'=>'bi-people-fill',         'rank'=>40],
         ['key'=>'assessment',     'label'=>'Assessment',           'icon'=>'bi-clipboard-check-fill','rank'=>50],
-        ['key'=>'mcu',            'label'=>'Medical Check-up',     'icon'=>'bi-clipboard-pulse',    'rank'=>70],
-        ['key'=>'offering',       'label'=>'Offering Letter',      'icon'=>'bi-envelope-paper-fill','rank'=>80],
-        ['key'=>'contract',       'label'=>'Tanda Tangan Kontrak', 'icon'=>'bi-pen-fill',           'rank'=>90],
-        ['key'=>'hired',          'label'=>'Resmi Bergabung',      'icon'=>'bi-trophy-fill',        'rank'=>100],
+        ['key'=>'mcu',            'label'=>'Medical Check-up',     'icon'=>'bi-clipboard-pulse',     'rank'=>60],
+        ['key'=>'offering',       'label'=>'Offering Letter',      'icon'=>'bi-envelope-paper-fill', 'rank'=>70],
+        ['key'=>'contract',       'label'=>'Tanda Tangan Kontrak', 'icon'=>'bi-pen-fill',            'rank'=>80],
+        ['key'=>'hired',          'label'=>'Resmi Bergabung',      'icon'=>'bi-trophy-fill',         'rank'=>100],
     ];
-    // Staff flow: urutan asli HR → User → Assessment, jadi sort by rank ascending.
-    // Tapi karena di array di atas sudah salah urut (60 sebelum 40), sort ulang:
-    usort($stagesStaff, fn($a, $b) => $a['rank'] <=> $b['rank']);
 
     $stages   = $isStaff ? $stagesStaff : $stagesNonStaff;
     $isFailed = in_array($application->status, ['rejected','withdrawn']);
 
-    // Stage 'current' = stage yang rank-nya match dengan status (atau stage
-    // pertama dengan rank >= currentRank kalau exact match tidak ada).
+    // Stage 'current' = stage pertama dengan rank >= currentRank
     $currentStageKey = null;
     foreach ($stages as $stage) {
         if ($stage['rank'] >= $currentRank) { $currentStageKey = $stage['key']; break; }
