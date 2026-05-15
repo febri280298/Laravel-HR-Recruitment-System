@@ -211,14 +211,47 @@ class ProfileController extends Controller
         $isStaff = in_array(($user->role->slug ?? ''), ['admin', 'hrd']);
         abort_unless($isOwner || $isStaff, 403);
 
-        // Backward-compat: dokumen lama tersimpan di disk 'public', baru di 'local'
-        $disk = Storage::disk('local')->exists($document->file_path) ? 'local' : 'public';
-        abort_unless(Storage::disk($disk)->exists($document->file_path), 404);
+        // Backward-compat: dokumen lama mungkin tersimpan di disk 'public' atau bahkan
+        // dengan path yang sudah ada prefix 'public/'. Coba semua kandidat path.
+        $candidates = [
+            ['disk' => 'local',  'path' => $document->file_path],
+            ['disk' => 'public', 'path' => $document->file_path],
+            // Strip 'public/' prefix kalau ada (path lama)
+            ['disk' => 'public', 'path' => ltrim(preg_replace('#^public/#', '', $document->file_path), '/')],
+        ];
+        $found = null;
+        foreach ($candidates as $c) {
+            if (Storage::disk($c['disk'])->exists($c['path'])) {
+                $found = $c;
+                break;
+            }
+        }
 
-        return Storage::disk($disk)->download(
-            $document->file_path,
-            $document->document_name . '.' . pathinfo($document->file_path, PATHINFO_EXTENSION)
-        );
+        if (!$found) {
+            // Log untuk debug — bantu identifikasi file yang hilang vs path salah
+            \Log::warning('Document not found on disk', [
+                'document_id' => $document->id,
+                'file_path'   => $document->file_path,
+                'user_id'     => $document->user_id,
+                'tried'       => $candidates,
+            ]);
+            abort(404, 'File dokumen tidak ditemukan di server. Mungkin file belum di-upload ulang setelah migrasi atau telah dihapus. Path: '.$document->file_path);
+        }
+
+        $ext       = pathinfo($document->file_path, PATHINFO_EXTENSION);
+        $fileName  = $document->document_name . '.' . $ext;
+        $fullPath  = Storage::disk($found['disk'])->path($found['path']);
+        $mime      = Storage::disk($found['disk'])->mimeType($found['path']) ?: 'application/octet-stream';
+
+        // PDF & image → tampilkan inline di browser (HRD mau preview, bukan force download).
+        // DOC/DOCX → force download karena browser tidak preview.
+        $previewable = in_array(strtolower($ext), ['pdf','jpg','jpeg','png','webp']);
+        $disposition = $previewable ? 'inline' : 'attachment';
+
+        return response()->file($fullPath, [
+            'Content-Type'        => $mime,
+            'Content-Disposition' => $disposition . '; filename="' . addslashes($fileName) . '"',
+        ]);
     }
 
     public function deleteDocument(ApplicantDocument $document) {
