@@ -103,7 +103,15 @@ class NonStaffFlowController extends Controller
             $docs = [];
             if ($app->user->documents) {
                 foreach ($app->user->documents as $d) {
-                    $docs[] = ['name' => $d->document_name ?? $d->document_type ?? 'Dokumen', 'path' => $d->file_path ?? null];
+                    $docs[] = [
+                        'id'   => $d->id,
+                        'name' => $d->document_name ?? $d->document_type ?? 'Dokumen',
+                        'path' => $d->file_path ?? null,
+                        // URL ke route download (auth-gated, support inline preview)
+                        // — JANGAN pakai /storage/{path} langsung karena dokumen disimpan
+                        // di disk 'local' (storage/app/), bukan di public symlink.
+                        'url'  => $d->file_path ? route('applicant.profile.document.download', $d) : null,
+                    ];
                 }
             }
 

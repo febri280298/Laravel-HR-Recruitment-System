@@ -26,7 +26,14 @@ class StaffFlowController extends Controller
             $job     = $app->job;
             $docs = [];
             foreach (($app->user->documents ?? []) as $d)
-                $docs[] = ['name'=>$d->document_name??$d->document_type??'Dokumen','path'=>$d->file_path??null];
+                $docs[] = [
+                    'id'   => $d->id,
+                    'name' => $d->document_name ?? $d->document_type ?? 'Dokumen',
+                    'path' => $d->file_path ?? null,
+                    // URL ke route auth-gated download (dokumen di disk 'local',
+                    // bukan via /storage/ public symlink)
+                    'url'  => $d->file_path ? route('applicant.profile.document.download', $d) : null,
+                ];
             $education = [];
             foreach (($app->user->education?->sortByDesc('graduation_year') ?? []) as $e)
                 $education[] = ['level'=>strtoupper($e->education_level??''),'school'=>$e->institution_name??'','major'=>$e->field_of_study??'','year'=>$e->graduation_year??'-','gpa'=>$e->gpa];

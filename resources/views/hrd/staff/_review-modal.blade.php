@@ -460,7 +460,7 @@ function openStaffReview(appId, stage, stageLabel, inputFnName) {
                     </div>
                     <span style="font-size:13px;font-weight:500;color:#374151;">${doc.name}</span>
                 </div>
-                ${doc.path?`<a href="/storage/${doc.path}" target="_blank" class="rv-doc-link">Lihat →</a>`:''}
+                ${doc.url?`<a href="${doc.url}" target="_blank" rel="noopener" class="rv-doc-link">Lihat →</a>`:''}
             </div>`).join('')
         : '<div style="color:#94A3B8;font-size:13px;text-align:center;padding:12px 0;">Belum ada dokumen</div>';
 
