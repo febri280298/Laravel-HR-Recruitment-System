@@ -5,6 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — {{ $brandText }}</title>
+
+    {{-- ═══ PWA — hanya aktif di halaman applicant ═══
+         Path /applicant/* atau user role applicant → register service worker
+         + manifest. HRD/admin tidak butuh PWA. --}}
+    @php
+        $isApplicantPage = request()->is('applicant/*')
+            || (auth()->check() && (auth()->user()->role->slug ?? '') === 'applicant');
+    @endphp
+    @if($isApplicantPage)
+        <link rel="manifest" href="{{ asset('manifest.json') }}">
+        <meta name="theme-color" content="#1E3A5F">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="Bonecom Career">
+        <link rel="apple-touch-icon" href="{{ asset('icons/icon.svg') }}">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    @endif
+
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -1127,5 +1145,90 @@ setTimeout(()=>{
 </script>
 @stack('scripts')
 @include('components._app-modals')
+
+{{-- ═══ PWA SERVICE WORKER REGISTRATION + INSTALL PROMPT ═══
+     Aktif hanya di halaman applicant. Scope SW = /applicant/ supaya tidak
+     ganggu HRD/admin yang share layout. --}}
+@if($isApplicantPage ?? false)
+<div id="pwa-install-banner" style="display:none;position:fixed;bottom:16px;left:16px;right:16px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;border:1.5px solid #BAE6FD;border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(30,58,95,.18);">
+    <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1E3A5F,#0891B2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-weight:800;font-size:15px;">BC</div>
+        <div style="flex:1;min-width:0;">
+            <div style="font-size:13.5px;font-weight:800;color:#0F172A;line-height:1.2;">Install Bonecom Career</div>
+            <div style="font-size:11.5px;color:#64748B;margin-top:2px;">Akses cepat dari home screen HP — seperti app asli.</div>
+        </div>
+        <button id="pwa-install-btn" style="background:linear-gradient(135deg,#F97316,#FB923C);color:#fff;border:none;border-radius:10px;font-size:12.5px;font-weight:700;padding:8px 16px;cursor:pointer;flex-shrink:0;box-shadow:0 4px 12px rgba(249,115,22,.3);">Install</button>
+        <button id="pwa-install-close" style="background:transparent;border:none;color:#94A3B8;font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0;" aria-label="Tutup">×</button>
+    </div>
+</div>
+<script>
+(function() {
+    if (!('serviceWorker' in navigator)) return;
+
+    // Register SW dengan scope /applicant/ (file di /sw.js)
+    window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/sw.js', { scope: '/applicant/' })
+            .then(function(reg) {
+                console.log('[PWA] SW registered, scope:', reg.scope);
+                // Auto-reload sekali kalau ada SW baru aktif
+                reg.addEventListener('updatefound', function() {
+                    const nw = reg.installing;
+                    if (!nw) return;
+                    nw.addEventListener('statechange', function() {
+                        if (nw.state === 'activated' && navigator.serviceWorker.controller) {
+                            console.log('[PWA] SW updated — refresh untuk versi baru');
+                        }
+                    });
+                });
+            })
+            .catch(function(err) { console.warn('[PWA] SW register fail:', err); });
+    });
+
+    // Install prompt — tangkap event 'beforeinstallprompt' (Android Chrome/Edge)
+    let deferredPrompt = null;
+    const banner   = document.getElementById('pwa-install-banner');
+    const btn      = document.getElementById('pwa-install-btn');
+    const closeBtn = document.getElementById('pwa-install-close');
+    const DISMISS_KEY = 'pwa_install_dismissed_at';
+    const DISMISS_TTL = 7 * 24 * 60 * 60 * 1000; // 7 hari
+
+    function isDismissed() {
+        try {
+            const ts = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
+            return ts && (Date.now() - ts) < DISMISS_TTL;
+        } catch(e) { return false; }
+    }
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        // Tampilkan banner kalau belum di-dismiss & belum installed
+        if (!isDismissed() && !window.matchMedia('(display-mode: standalone)').matches) {
+            setTimeout(function() { if (banner) banner.style.display = 'block'; }, 1500);
+        }
+    });
+
+    if (btn) btn.addEventListener('click', async function() {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log('[PWA] Install outcome:', outcome);
+        deferredPrompt = null;
+        if (banner) banner.style.display = 'none';
+    });
+
+    if (closeBtn) closeBtn.addEventListener('click', function() {
+        if (banner) banner.style.display = 'none';
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch(e) {}
+    });
+
+    window.addEventListener('appinstalled', function() {
+        console.log('[PWA] App installed');
+        if (banner) banner.style.display = 'none';
+        try { localStorage.removeItem(DISMISS_KEY); } catch(e) {}
+    });
+})();
+</script>
+@endif
 </body>
 </html>

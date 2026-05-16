@@ -1,0 +1,57 @@
+{
+  "name": "Bonecom Career — Portal Pelamar",
+  "short_name": "Bonecom Career",
+  "description": "Portal lamaran kerja Bonecom Career. Daftar, lamar lowongan, dan pantau progress rekrutmen langsung dari HP Anda.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/applicant/dashboard",
+  "scope": "/applicant/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F0F7FF",
+  "theme_color": "#1E3A5F",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Jelajahi Lowongan",
+      "short_name": "Lowongan",
+      "description": "Lihat semua lowongan kerja terbuka",
+      "url": "/applicant/jobs",
+      "icons": [{ "src": "/icons/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Lamaran Saya",
+      "short_name": "Lamaran",
+      "description": "Pantau progress lamaran Anda",
+      "url": "/applicant/applications",
+      "icons": [{ "src": "/icons/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Profil Saya",
+      "short_name": "Profil",
+      "description": "Lengkapi data diri & dokumen",
+      "url": "/applicant/profile",
+      "icons": [{ "src": "/icons/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    }
+  ]
+}

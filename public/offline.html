@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tidak Ada Koneksi — Bonecom Career</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family:'Inter',system-ui,sans-serif;
+    background:linear-gradient(160deg,#F0F7FF 0%,#E8F4FD 40%,#FFF7F0 100%);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px; color:#1E3A5F;
+}
+.card {
+    background:#fff; border-radius:24px; padding:36px 28px;
+    box-shadow:0 24px 60px rgba(30,58,95,.15); max-width:420px; width:100%;
+    text-align:center;
+}
+.icon-wrap {
+    width:88px; height:88px; border-radius:24px;
+    background:linear-gradient(135deg,#FEF3C7,#FED7AA);
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 22px; font-size:38px;
+}
+h1 { font-size:22px; font-weight:800; margin-bottom:10px; letter-spacing:-.4px; }
+p  { font-size:14px; color:#64748B; line-height:1.6; margin-bottom:24px; }
+.btn {
+    display:inline-block; padding:12px 28px;
+    background:linear-gradient(135deg,#F97316,#FB923C);
+    color:#fff; text-decoration:none; border:none; cursor:pointer;
+    font-size:14px; font-weight:700; border-radius:12px;
+    box-shadow:0 6px 18px rgba(249,115,22,.3); transition:transform .2s;
+}
+.btn:hover { transform:translateY(-2px); }
+.tips { margin-top:22px; padding:14px 16px; background:#F0F9FF;
+    border:1px solid #BAE6FD; border-radius:12px;
+    font-size:12.5px; color:#0369A1; text-align:left; line-height:1.6; }
+.tips strong { color:#0E7490; }
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="icon-wrap">📡</div>
+    <h1>Tidak Ada Koneksi</h1>
+    <p>Sepertinya HP Anda sedang offline. Cek koneksi internet, lalu coba lagi.</p>
+    <button class="btn" onclick="location.reload()">🔄 Coba Lagi</button>
+    <div class="tips">
+        <strong>💡 Tips:</strong> Beberapa halaman yang pernah Anda buka tetap bisa diakses
+        meski offline berkat PWA Bonecom Career. Halaman dengan data live (lowongan baru,
+        notifikasi) butuh koneksi.
+    </div>
+</div>
+</body>
+</html>
