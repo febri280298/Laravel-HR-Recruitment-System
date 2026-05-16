@@ -1150,17 +1150,112 @@ setTimeout(()=>{
      Aktif hanya di halaman applicant. Scope SW = /applicant/ supaya tidak
      ganggu HRD/admin yang share layout. --}}
 @if($isApplicantPage ?? false)
+<!-- Banner auto-install (Android Chrome/Edge, Desktop Chrome) -->
 <div id="pwa-install-banner" style="display:none;position:fixed;bottom:16px;left:16px;right:16px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;border:1.5px solid #BAE6FD;border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(30,58,95,.18);">
     <div style="display:flex;align-items:center;gap:12px;">
         <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1E3A5F,#0891B2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-weight:800;font-size:15px;">BC</div>
         <div style="flex:1;min-width:0;">
             <div style="font-size:13.5px;font-weight:800;color:#0F172A;line-height:1.2;">Install Bonecom Career</div>
-            <div style="font-size:11.5px;color:#64748B;margin-top:2px;">Akses cepat dari home screen HP — seperti app asli.</div>
+            <div style="font-size:11.5px;color:#64748B;margin-top:2px;">Akses cepat dari home screen — <a href="javascript:void(0)" onclick="openPwaInstallModal()" style="color:#0891B2;font-weight:700;text-decoration:underline;">cara install manual</a></div>
         </div>
         <button id="pwa-install-btn" style="background:linear-gradient(135deg,#F97316,#FB923C);color:#fff;border:none;border-radius:10px;font-size:12.5px;font-weight:700;padding:8px 16px;cursor:pointer;flex-shrink:0;box-shadow:0 4px 12px rgba(249,115,22,.3);">Install</button>
         <button id="pwa-install-close" style="background:transparent;border:none;color:#94A3B8;font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0;" aria-label="Tutup">×</button>
     </div>
 </div>
+
+<!-- ═══ MODAL: TUTORIAL INSTALL PER PLATFORM ═══ -->
+<div id="pwa-modal-bd" onclick="closePwaInstallModal()" style="display:none;position:fixed;inset:0;z-index:10100;background:rgba(8,12,30,.65);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s;"></div>
+<div id="pwa-modal-pn" style="display:none;position:fixed;z-index:10110;top:50%;left:50%;transform:translate(-50%,-54%) scale(.95);width:min(540px,95vw);max-height:90vh;background:#fff;border-radius:22px;box-shadow:0 32px 80px rgba(0,0,0,.2);opacity:0;flex-direction:column;overflow:hidden;transition:opacity .3s,transform .35s cubic-bezier(.16,1,.3,1);">
+    <!-- Header -->
+    <div style="padding:18px 22px 14px;background:linear-gradient(135deg,#1E3A5F,#2563EB,#0891B2);position:relative;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;">📲</div>
+            <div style="flex:1;">
+                <div style="font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.6);">Install Aplikasi</div>
+                <h4 style="font-size:17px;font-weight:800;color:#fff;margin:2px 0 0;">Bonecom Career di HP / Desktop</h4>
+            </div>
+            <button onclick="closePwaInstallModal()" style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.18);border:none;color:#fff;font-size:14px;cursor:pointer;">✕</button>
+        </div>
+    </div>
+
+    <!-- Tab nav -->
+    <div id="pwa-tabs" style="display:flex;gap:4px;padding:12px 22px 0;border-bottom:1.5px solid #F1F5F9;flex-shrink:0;background:#FAFBFC;">
+        <button class="pwa-tab" data-tab="android" onclick="pwaSwitchTab('android')" style="flex:1;padding:10px 8px;background:transparent;border:none;border-bottom:2.5px solid transparent;font-size:13px;font-weight:700;color:#64748B;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            🤖 <span>Android</span>
+        </button>
+        <button class="pwa-tab" data-tab="ios" onclick="pwaSwitchTab('ios')" style="flex:1;padding:10px 8px;background:transparent;border:none;border-bottom:2.5px solid transparent;font-size:13px;font-weight:700;color:#64748B;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            🍎 <span>iPhone / iPad</span>
+        </button>
+        <button class="pwa-tab" data-tab="desktop" onclick="pwaSwitchTab('desktop')" style="flex:1;padding:10px 8px;background:transparent;border:none;border-bottom:2.5px solid transparent;font-size:13px;font-weight:700;color:#64748B;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            💻 <span>Desktop</span>
+        </button>
+    </div>
+
+    <!-- Tab body -->
+    <div style="padding:20px 24px;overflow-y:auto;flex:1;">
+        <!-- ANDROID -->
+        <div class="pwa-tab-body" data-body="android">
+            <div style="background:linear-gradient(135deg,#F0FDF4,#D1FAE5);border:1.5px solid #86EFAC;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:#065F46;display:flex;align-items:center;gap:8px;">
+                <span style="font-size:18px;">✨</span>
+                <span>Chrome atau Edge HP Android biasanya tampilkan banner <strong>Install</strong> otomatis di bawah halaman.</span>
+            </div>
+            <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94A3B8;margin-bottom:8px;">Langkah Manual:</div>
+            <ol style="padding-left:22px;margin:0;font-size:13.5px;line-height:1.85;color:#374151;">
+                <li>Buka <strong>recruitment.bonecomtricom.net</strong> di <strong>Chrome</strong> atau <strong>Edge</strong> Android (browser bawaan Samsung juga bisa)</li>
+                <li>Tap menu titik tiga <strong>⋮</strong> di pojok kanan atas browser</li>
+                <li>Pilih <strong>"Install app"</strong> atau <strong>"Add to Home screen"</strong></li>
+                <li>Konfirmasi nama <strong>"Bonecom Career"</strong> → tap <strong>Install</strong></li>
+                <li>Icon <strong>BC</strong> akan muncul di home screen HP — tap untuk buka fullscreen tanpa address bar</li>
+            </ol>
+        </div>
+
+        <!-- IOS -->
+        <div class="pwa-tab-body" data-body="ios" style="display:none;">
+            <div style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);border:1.5px solid #FCD34D;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:#92400E;display:flex;align-items:start;gap:8px;">
+                <span style="font-size:18px;line-height:1;">⚠️</span>
+                <span>iOS <strong>HARUS pakai Safari</strong> (bawaan iPhone). Chrome iOS tidak support PWA install.</span>
+            </div>
+            <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94A3B8;margin-bottom:8px;">Langkah:</div>
+            <ol style="padding-left:22px;margin:0;font-size:13.5px;line-height:1.85;color:#374151;">
+                <li>Buka <strong>recruitment.bonecomtricom.net</strong> di <strong>Safari</strong></li>
+                <li>Tap tombol <strong>Share</strong> (kotak dengan panah ke atas) di toolbar bawah</li>
+                <li>Scroll ke bawah, pilih <strong>"Add to Home Screen"</strong> (Tambahkan ke Layar Awal)</li>
+                <li>Edit nama jika perlu → tap <strong>"Add"</strong> di pojok kanan atas</li>
+                <li>Icon <strong>BC</strong> muncul di home screen iPhone — tap untuk buka seperti app native</li>
+            </ol>
+            <div style="background:#F0F9FF;border:1.5px solid #BAE6FD;border-radius:10px;padding:10px 12px;margin-top:14px;font-size:12px;color:#0369A1;line-height:1.6;">
+                💡 <strong>Tips:</strong> Pastikan iOS 16.4+ untuk dukungan push notification dari PWA.
+            </div>
+        </div>
+
+        <!-- DESKTOP -->
+        <div class="pwa-tab-body" data-body="desktop" style="display:none;">
+            <div style="background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border:1.5px solid #93C5FD;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:#1E3A8A;display:flex;align-items:start;gap:8px;">
+                <span style="font-size:18px;line-height:1;">💻</span>
+                <span>Desktop install bikin Bonecom Career muncul di <strong>Start Menu / Applications</strong> dan buka di window terpisah tanpa tab browser.</span>
+            </div>
+            <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94A3B8;margin-bottom:8px;">Chrome / Edge (Windows / Mac / Linux):</div>
+            <ol style="padding-left:22px;margin:0;font-size:13.5px;line-height:1.85;color:#374151;">
+                <li>Buka <strong>recruitment.bonecomtricom.net</strong> di Chrome atau Edge</li>
+                <li>Lihat icon <strong>⊕ Install</strong> di kanan address bar (sebelum tombol bookmark ★)</li>
+                <li>Klik icon → konfirmasi <strong>Install</strong></li>
+                <li>Alternatif: Menu Chrome (⋮) → <strong>"Install Bonecom Career"</strong> atau <strong>"Cast, save, and share → Install page as app"</strong></li>
+            </ol>
+            <div style="background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:10px;padding:10px 12px;margin-top:14px;font-size:12px;color:#92400E;line-height:1.6;">
+                ❌ <strong>Browser tidak support:</strong> Firefox & Safari desktop belum support PWA install. Pakai Chrome/Edge.
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="padding:12px 22px 16px;border-top:1px solid #F1F5F9;flex-shrink:0;display:flex;justify-content:flex-end;gap:8px;background:#FAFBFC;">
+        <button onclick="closePwaInstallModal()" style="padding:9px 22px;background:#fff;border:1.5px solid #E2E8F0;color:#475569;font-weight:700;font-size:13px;border-radius:10px;cursor:pointer;">Tutup</button>
+    </div>
+</div>
+
+<style>
+.pwa-tab.active { color:#1E3A5F !important; border-bottom-color:#F97316 !important; background:#fff !important; }
+</style>
 <script>
 (function() {
     if (!('serviceWorker' in navigator)) return;
@@ -1227,6 +1322,50 @@ setTimeout(()=>{
         if (banner) banner.style.display = 'none';
         try { localStorage.removeItem(DISMISS_KEY); } catch(e) {}
     });
+
+    // ── Modal "Cara Install" — tutorial per platform ──
+    function detectPlatform() {
+        const ua = navigator.userAgent.toLowerCase();
+        if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+        if (/android/.test(ua)) return 'android';
+        return 'desktop';
+    }
+    window.openPwaInstallModal = function() {
+        const bd = document.getElementById('pwa-modal-bd');
+        const pn = document.getElementById('pwa-modal-pn');
+        if (!bd || !pn) return;
+        bd.style.display = 'block'; pn.style.display = 'flex';
+        // Auto-select tab sesuai platform user
+        pwaSwitchTab(detectPlatform());
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            bd.style.opacity = '1'; pn.style.opacity = '1';
+            pn.style.transform = 'translate(-50%,-50%) scale(1)';
+        }));
+        document.body.style.overflow = 'hidden';
+    };
+    window.closePwaInstallModal = function() {
+        const bd = document.getElementById('pwa-modal-bd');
+        const pn = document.getElementById('pwa-modal-pn');
+        if (!bd || !pn) return;
+        bd.style.opacity = '0'; pn.style.opacity = '0';
+        pn.style.transform = 'translate(-50%,-54%) scale(.95)';
+        setTimeout(() => {
+            bd.style.display = 'none'; pn.style.display = 'none';
+            document.body.style.overflow = '';
+        }, 280);
+    };
+    window.pwaSwitchTab = function(tab) {
+        document.querySelectorAll('.pwa-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.pwa-tab-body').forEach(b => b.style.display = b.dataset.body === tab ? 'block' : 'none');
+    };
+    // Escape close
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.closePwaInstallModal && window.closePwaInstallModal(); });
+
+    // Kalau app sudah installed (standalone mode), sembunyikan menu "Install App" di sidebar
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        const sidebarInstall = document.getElementById('sidebar-install-app');
+        if (sidebarInstall) sidebarInstall.style.display = 'none';
+    }
 })();
 </script>
 @endif
