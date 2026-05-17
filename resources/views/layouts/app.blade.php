@@ -1155,11 +1155,15 @@ setTimeout(()=>{
      Sembunyi di desktop karena sudah ada sidebar. Safe area inset
      untuk iPhone notch via env(safe-area-inset-bottom). --}}
 <style>
-.bn-bar { display:none; position:fixed; left:0; right:0; bottom:0; z-index:9998;
+/* Bottom nav SELALU visible di halaman applicant (semua viewport).
+   Di desktop tetap muncul jadi user bisa quick-access tanpa scroll
+   ke sidebar. Body padding-bottom auto biar content tidak ke-tutup. */
+.bn-bar { display:block; position:fixed; left:0; right:0; bottom:0; z-index:9998;
     background:rgba(255,255,255,.97); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     border-top:1px solid #E5E7EB;
     padding:6px 4px calc(6px + env(safe-area-inset-bottom));
     box-shadow:0 -8px 24px rgba(30,58,95,.08); }
+body { padding-bottom:74px; }
 .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
     padding:6px 4px; gap:3px; color:#94A3B8; text-decoration:none;
     border-radius:10px; transition:color .2s,background .2s; position:relative; min-height:48px; }
@@ -1173,10 +1177,6 @@ setTimeout(()=>{
 .bn-badge { position:absolute; top:2px; right:calc(50% - 22px); min-width:16px; height:16px; padding:0 4px;
     background:#EF4444; color:#fff; border-radius:8px; font-size:9.5px; font-weight:800;
     display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
-
-/* Show only mobile (<= 768px) atau di PWA standalone (any size) */
-@media (max-width: 768px) { .bn-bar { display:block; } body { padding-bottom:74px; } }
-@media all and (display-mode: standalone) { .bn-bar { display:block; } body { padding-bottom:74px; } }
 </style>
 
 <nav class="bn-bar" aria-label="Menu utama">
@@ -1199,11 +1199,10 @@ setTimeout(()=>{
     </div>
 </nav>
 
-<!-- Banner auto-install (Android Chrome/Edge, Desktop Chrome).
-     bottom:90px di mobile supaya tidak ke-tutup bottom nav bar. -->
+<!-- Banner auto-install — selalu shift naik 90px di applicant pages
+     supaya tidak ke-tutup bottom nav bar. -->
 <style>
-@media (max-width: 768px) { #pwa-install-banner { bottom:90px !important; } }
-@media all and (display-mode: standalone) { #pwa-install-banner { bottom:90px !important; } }
+#pwa-install-banner { bottom:90px !important; }
 </style>
 <div id="pwa-install-banner" style="display:none;position:fixed;bottom:16px;left:16px;right:16px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;border:1.5px solid #BAE6FD;border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(30,58,95,.18);">
     <div style="display:flex;align-items:center;gap:12px;">
