@@ -2205,8 +2205,10 @@ class NonStaffFlowController extends Controller
     /**
      * Mapping stage → event template di wa_notification_templates.
      * Body diambil dari template yang sudah dikelola Super Admin.
+     * Optional $app: kalau di-pass, nextStage untuk stage tertentu (hired_welcome)
+     * akan di-enrich dengan info aktual (tanggal & jam masuk kerja).
      */
-    private function passEmailDefaults(string $stage): array
+    private function passEmailDefaults(string $stage, ?Application $app = null): array
     {
         $map = [
             'doc_screening' => [
@@ -2273,6 +2275,17 @@ class NonStaffFlowController extends Controller
         $cfg['body'] = $cfg['event']
             ? (\App\Models\WaNotificationTemplate::where('event', $cfg['event'])->value('body') ?: 'Selamat, Anda lolos tahap ini.')
             : 'Selamat, Anda lolos tahap ini.';
+
+        // Untuk hired_welcome: enrich nextStage dengan tanggal & jam masuk dari Hiring.
+        // Tujuan: di body email, label "Tahap Berikutnya" tampil lengkap
+        // "Hari Pertama Kerja: Senin, 25 Mei 2026 — 08:00 WIB" tanpa kandidat harus tanya HRD.
+        if ($stage === 'hired_welcome' && $app) {
+            $h = $app->hiring;
+            if ($h && $h->start_date) {
+                $startDate = \Carbon\Carbon::parse($h->start_date)->translatedFormat('l, d F Y');
+                $cfg['nextStage'] = 'Hari Pertama Kerja: ' . $startDate . ' — 08:00 WIB';
+            }
+        }
 
         return $cfg;
     }
@@ -2344,14 +2357,15 @@ class NonStaffFlowController extends Controller
                 $link   = url('/applicant/applications/' . $app->id);
             }
         } elseif ($stage === 'hired_welcome') {
-            // Welcome onboard: tanggal mulai kerja jadi {tanggal}
+            // Welcome onboard: tanggal mulai kerja jadi {tanggal}, jam standar 08:00 WIB jadi {waktu}
+            // (Hiring model belum simpan jam start kerja; pakai jam standar masuk kantor)
             $h = $app->hiring;
             if ($h) {
                 if ($h->start_date) {
                     $tanggal  = \Carbon\Carbon::parse($h->start_date)->translatedFormat('l, d F Y');
                     $deadline = \Carbon\Carbon::parse($h->start_date)->translatedFormat('d F Y');
                 }
-                $waktu  = 'Hari pertama kerja';
+                $waktu  = '08:00 WIB';
                 $lokasi = $job->company->address ?? ($job->location ?? 'Kantor ' . ($job->company->name ?? 'Perusahaan'));
                 $link   = url('/applicant/applications/' . $app->id);
             }
@@ -2389,7 +2403,7 @@ class NonStaffFlowController extends Controller
             return ['ok' => false, 'msg' => 'Email tidak valid: ' . $app->user->name];
         }
 
-        $cfg = $this->passEmailDefaults($stage);
+        $cfg = $this->passEmailDefaults($stage, $app);
 
         // Substitusi placeholder {nama} {posisi} {perusahaan} ... per kandidat
         $bodyResolved    = $this->resolvePlaceholders($body, $app, $stage);

@@ -37,7 +37,7 @@
     <div class="accent"></div>
     <div class="topbar-inner">
       <div class="logo-box">📋</div>
-      <div class="brand">Recruit<span>Sys</span></div>
+      <div class="brand">{{ $brandPart1 ?? 'Bonecom' }}@if(!empty($brandPart2))<span> {{ $brandPart2 }}</span>@endif</div>
     </div>
   </div>
   <div class="hero">

@@ -484,8 +484,11 @@
                             <input type="number" name="graduation_year" class="pp-input" min="1950" max="{{ date('Y')+10 }}" placeholder="{{ date('Y') }}">
                         </div>
                         <div>
-                            <label class="pp-label">IPK</label>
-                            <input type="number" name="gpa" class="pp-input" step="0.01" min="0" max="4" placeholder="3.50">
+                            <label class="pp-label">IPK / Nilai Akhir</label>
+                            <input type="number" name="gpa" class="pp-input" step="0.01" min="0" max="100" placeholder="3.50">
+                            <small style="display:block;margin-top:4px;font-size:11.5px;color:#64748B;line-height:1.45;">
+                                Universitas/D3 isi IPK (skala 0&ndash;4). SMA/SMK isi nilai rata-rata (skala 0&ndash;100).
+                            </small>
                         </div>
                     </div>
                     <div style="margin-top:14px;">

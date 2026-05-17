@@ -131,6 +131,9 @@ body{
 .input-wrap{position:relative;}
 .input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--cyan);opacity:.55;}
 .input-rt{position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--cyan);opacity:.45;}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:6px;cursor:pointer;color:#64748B;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}
+.pw-toggle:hover{color:var(--cyan);background:rgba(8,145,178,.08);}
+.pw-toggle:focus{outline:none;box-shadow:0 0 0 2px rgba(8,145,178,.25);}
 .input{
     width:100%;padding:12px 14px 12px 40px;
     border:1.5px solid rgba(203,213,225,.7);border-radius:11px;
@@ -625,14 +628,26 @@ body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
                         <div class="field-row"><label>Password <span class="req">*</span></label><span class="hint">Min. 8 karakter</span></div>
                         <div class="input-wrap">
                             <svg class="input-icon" width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="currentColor"/></svg>
-                            <input class="input" type="password" name="password" placeholder="Minimal 8 karakter" required autocomplete="new-password">
+                            <input class="input has-rt" type="password" name="password" id="reg-pw" placeholder="Minimal 8 karakter" required autocomplete="new-password">
+                            <button type="button" class="pw-toggle" onclick="regTogglePw('reg-pw','reg-pw-eye')" aria-label="Tampilkan/sembunyikan password">
+                                <svg id="reg-pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/>
+                                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                     <div class="field">
                         <div class="field-row"><label>Konfirmasi Password</label></div>
                         <div class="input-wrap">
                             <svg class="input-icon" width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6.5 11.5l1.5 1.5 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <input class="input" type="password" name="password_confirmation" placeholder="Ulangi password" required autocomplete="new-password">
+                            <input class="input has-rt" type="password" name="password_confirmation" id="reg-pwc" placeholder="Ulangi password" required autocomplete="new-password">
+                            <button type="button" class="pw-toggle" onclick="regTogglePw('reg-pwc','reg-pwc-eye')" aria-label="Tampilkan/sembunyikan password">
+                                <svg id="reg-pwc-eye" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/>
+                                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                     <div class="ck">
@@ -656,6 +671,18 @@ body:not(.lang-mode-en) .lang-toggle .lt-en{color:var(--cyan);font-weight:700;}
 </div>
 
 <script>
+// ── Password show/hide toggle untuk Step 04 (account security) ──
+function regTogglePw(inputId, eyeId) {
+    const i = document.getElementById(inputId);
+    const e = document.getElementById(eyeId);
+    if (!i || !e) return;
+    const showing = i.type === 'text';
+    i.type = showing ? 'password' : 'text';
+    e.innerHTML = showing
+        ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/>'
+        : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 6.1A11 11 0 0 1 12 6c6.5 0 10 6 10 6a18 18 0 0 1-3.2 4M6.6 6.6A18.6 18.6 0 0 0 2 12s3.5 6 10 6c1.6 0 3-.3 4.3-.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.6"/>';
+}
+
 // ── Language toggle (ID ↔ EN) — share key 'bonecom_lang' dengan landing/login ──
 (function() {
   const inputs = document.querySelectorAll('[data-ph-id]');

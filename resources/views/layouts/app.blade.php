@@ -1158,17 +1158,16 @@ setTimeout(()=>{
      untuk iPhone notch via env(safe-area-inset-bottom). --}}
 <style>
 /* Bottom nav — SELALU visible di applicant. Pakai !important + z-index
-   sangat tinggi + background opaque supaya tidak ke-override CSS lain.
-   Sementara debug: background ungu mencolok biar mudah spot kalau muncul. */
+   sangat tinggi + background opaque supaya tidak ke-override CSS lain
+   (mis. animation transform di ancestor yang bikin containing block geser). */
 .bn-bar { display:block !important; visibility:visible !important; opacity:1 !important;
     position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important;
     width:100% !important; min-height:64px !important;
     z-index:2147483647 !important;
-    background:#7C3AED !important;
-    border-top:3px solid #fff !important;
+    background:#fff !important;
+    border-top:1px solid #E2E8F0 !important;
     padding:6px 4px calc(6px + env(safe-area-inset-bottom)) !important;
-    box-shadow:0 -8px 24px rgba(30,58,95,.18) !important; }
-.bn-bar * { color:#fff !important; }
+    box-shadow:0 -8px 24px rgba(30,58,95,.10) !important; }
 body { padding-bottom:74px !important; }
 .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
     padding:6px 4px; gap:3px; color:#94A3B8; text-decoration:none;
@@ -1177,7 +1176,7 @@ body { padding-bottom:74px !important; }
 .bn-item.active { color:var(--primary,#2563EB); }
 .bn-item.active .bn-ic { background:var(--primary,#2563EB); color:#fff; transform:translateY(-1px); }
 .bn-ic { width:34px; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center;
-    font-size:17px; transition:all .2s; }
+    font-size:17px; transition:all .2s; color:inherit; }
 .bn-lb { font-size:10.5px; font-weight:700; letter-spacing:.2px; }
 .bn-row { display:flex; max-width:560px; margin:0 auto; gap:2px; }
 .bn-badge { position:absolute; top:2px; right:calc(50% - 22px); min-width:16px; height:16px; padding:0 4px;
@@ -1185,40 +1184,6 @@ body { padding-bottom:74px !important; }
     display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
 </style>
 
-<script>
-// DEBUG: log status bn-bar ke console saat DOMContentLoaded
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(function() {
-        const bn = document.querySelector('.bn-bar');
-        if (!bn) { console.warn('[BN-BAR] ❌ TIDAK ditemukan di DOM'); return; }
-        const cs = getComputedStyle(bn);
-        const rect = bn.getBoundingClientRect();
-        console.log('[BN-BAR] ✓ Ditemukan. Position:', cs.position,
-            '| display:', cs.display,
-            '| visibility:', cs.visibility,
-            '| opacity:', cs.opacity,
-            '| z-index:', cs.zIndex,
-            '| width:', rect.width + 'px',
-            '| height:', rect.height + 'px',
-            '| top:', rect.top + 'px',
-            '| bottom-from-viewport:', (window.innerHeight - rect.bottom) + 'px',
-            '| viewport h:', window.innerHeight + 'px');
-        // Walk up ancestors for containing-block-creating properties
-        let parent = bn.parentElement, level = 1;
-        while (parent && level < 10) {
-            const ps = getComputedStyle(parent);
-            const issues = [];
-            if (ps.transform && ps.transform !== 'none') issues.push('transform=' + ps.transform);
-            if (ps.filter && ps.filter !== 'none')       issues.push('filter=' + ps.filter);
-            if (ps.perspective && ps.perspective !== 'none') issues.push('perspective=' + ps.perspective);
-            if (ps.willChange && /transform|filter|perspective/.test(ps.willChange)) issues.push('will-change=' + ps.willChange);
-            if (ps.contain && /layout|paint|strict/.test(ps.contain)) issues.push('contain=' + ps.contain);
-            if (issues.length) console.warn('[BN-BAR] ⚠ Ancestor L' + level + ' (' + parent.tagName + (parent.id ? '#' + parent.id : '') + (parent.className && typeof parent.className === 'string' ? '.' + parent.className.split(' ')[0] : '') + ') punya:', issues.join(', '));
-            parent = parent.parentElement; level++;
-        }
-    }, 300);
-});
-</script>
 <nav class="bn-bar" aria-label="Menu utama">
     <div class="bn-row">
         @php

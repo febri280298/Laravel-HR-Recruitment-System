@@ -40,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
                 'branding_logo','branding_brand_text','company_name',
             ])->pluck('value','key')->toArray();
 
-            $brandText     = $brand['branding_brand_text'] ?? 'RecruitSys';
+            $brandText     = $brand['branding_brand_text'] ?? 'Bonecom Career';
             $brandSubtitle = $brand['company_name']        ?? 'Industrial Recruitment Platform';
             $brandLogo     = $brand['branding_logo']       ?? null;
 
@@ -58,11 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
     protected function shareDefaultBranding(): void
     {
-        View::share('brandText',     'RecruitSys');
+        View::share('brandText',     'Bonecom Career');
         View::share('brandSubtitle', 'Industrial Recruitment Platform');
         View::share('brandLogo',     null);
-        View::share('brandPart1',    'Recruit');
-        View::share('brandPart2',    'Sys');
+        View::share('brandPart1',    'Bonecom');
+        View::share('brandPart2',    'Career');
     }
 
     /**

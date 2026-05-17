@@ -13,7 +13,7 @@
  * trigger update saat user navigate page baru.
  */
 
-const CACHE_VERSION = 'bc-v1';
+const CACHE_VERSION = 'bc-v2';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const PAGE_CACHE    = `${CACHE_VERSION}-pages`;
 
