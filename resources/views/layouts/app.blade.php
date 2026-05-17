@@ -1157,15 +1157,18 @@ setTimeout(()=>{
      Sembunyi di desktop karena sudah ada sidebar. Safe area inset
      untuk iPhone notch via env(safe-area-inset-bottom). --}}
 <style>
-/* Bottom nav SELALU visible di halaman applicant (semua viewport).
-   Di desktop tetap muncul jadi user bisa quick-access tanpa scroll
-   ke sidebar. Body padding-bottom auto biar content tidak ke-tutup. */
+/* Bottom nav — SELALU visible di applicant. Pakai !important + z-index
+   sangat tinggi + background opaque supaya tidak ke-override CSS lain.
+   Sementara debug: background ungu mencolok biar mudah spot kalau muncul. */
 .bn-bar { display:block !important; visibility:visible !important; opacity:1 !important;
-    position:fixed !important; left:0; right:0; bottom:0; z-index:99999;
-    background:rgba(255,255,255,.97); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    border-top:1px solid #E5E7EB;
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
-    box-shadow:0 -8px 24px rgba(30,58,95,.08); }
+    position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important;
+    width:100% !important; min-height:64px !important;
+    z-index:2147483647 !important;
+    background:#7C3AED !important;
+    border-top:3px solid #fff !important;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom)) !important;
+    box-shadow:0 -8px 24px rgba(30,58,95,.18) !important; }
+.bn-bar * { color:#fff !important; }
 body { padding-bottom:74px !important; }
 .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
     padding:6px 4px; gap:3px; color:#94A3B8; text-decoration:none;
@@ -1182,6 +1185,40 @@ body { padding-bottom:74px !important; }
     display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
 </style>
 
+<script>
+// DEBUG: log status bn-bar ke console saat DOMContentLoaded
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        const bn = document.querySelector('.bn-bar');
+        if (!bn) { console.warn('[BN-BAR] ❌ TIDAK ditemukan di DOM'); return; }
+        const cs = getComputedStyle(bn);
+        const rect = bn.getBoundingClientRect();
+        console.log('[BN-BAR] ✓ Ditemukan. Position:', cs.position,
+            '| display:', cs.display,
+            '| visibility:', cs.visibility,
+            '| opacity:', cs.opacity,
+            '| z-index:', cs.zIndex,
+            '| width:', rect.width + 'px',
+            '| height:', rect.height + 'px',
+            '| top:', rect.top + 'px',
+            '| bottom-from-viewport:', (window.innerHeight - rect.bottom) + 'px',
+            '| viewport h:', window.innerHeight + 'px');
+        // Walk up ancestors for containing-block-creating properties
+        let parent = bn.parentElement, level = 1;
+        while (parent && level < 10) {
+            const ps = getComputedStyle(parent);
+            const issues = [];
+            if (ps.transform && ps.transform !== 'none') issues.push('transform=' + ps.transform);
+            if (ps.filter && ps.filter !== 'none')       issues.push('filter=' + ps.filter);
+            if (ps.perspective && ps.perspective !== 'none') issues.push('perspective=' + ps.perspective);
+            if (ps.willChange && /transform|filter|perspective/.test(ps.willChange)) issues.push('will-change=' + ps.willChange);
+            if (ps.contain && /layout|paint|strict/.test(ps.contain)) issues.push('contain=' + ps.contain);
+            if (issues.length) console.warn('[BN-BAR] ⚠ Ancestor L' + level + ' (' + parent.tagName + (parent.id ? '#' + parent.id : '') + (parent.className && typeof parent.className === 'string' ? '.' + parent.className.split(' ')[0] : '') + ') punya:', issues.join(', '));
+            parent = parent.parentElement; level++;
+        }
+    }, 300);
+});
+</script>
 <nav class="bn-bar" aria-label="Menu utama">
     <div class="bn-row">
         @php
