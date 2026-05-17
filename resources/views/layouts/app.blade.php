@@ -16,6 +16,8 @@
     @if($isApplicantPage)
         <link rel="manifest" href="{{ asset('manifest.json') }}">
         <meta name="theme-color" content="#1E3A5F">
+        {{-- Modern standard (Chrome/Edge) + iOS legacy fallback --}}
+        <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Bonecom Career">
@@ -1158,12 +1160,13 @@ setTimeout(()=>{
 /* Bottom nav SELALU visible di halaman applicant (semua viewport).
    Di desktop tetap muncul jadi user bisa quick-access tanpa scroll
    ke sidebar. Body padding-bottom auto biar content tidak ke-tutup. */
-.bn-bar { display:block; position:fixed; left:0; right:0; bottom:0; z-index:9998;
+.bn-bar { display:block !important; visibility:visible !important; opacity:1 !important;
+    position:fixed !important; left:0; right:0; bottom:0; z-index:99999;
     background:rgba(255,255,255,.97); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     border-top:1px solid #E5E7EB;
     padding:6px 4px calc(6px + env(safe-area-inset-bottom));
     box-shadow:0 -8px 24px rgba(30,58,95,.08); }
-body { padding-bottom:74px; }
+body { padding-bottom:74px !important; }
 .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
     padding:6px 4px; gap:3px; color:#94A3B8; text-decoration:none;
     border-radius:10px; transition:color .2s,background .2s; position:relative; min-height:48px; }
