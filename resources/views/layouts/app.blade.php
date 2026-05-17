@@ -1148,6 +1148,15 @@ setTimeout(()=>{
 @stack('scripts')
 @include('components._app-modals')
 
+{{-- DEBUG marker — kalau muncul di HTML source berarti @if cabang ini aktif --}}
+<!-- DEBUG-BN: isApplicantPage = {{ var_export($isApplicantPage ?? null, true) }} | path = {{ request()->path() }} -->
+
+{{-- TEST BOX: selalu render, ABAIKAN conditional, untuk verifikasi position:fixed
+     berfungsi di layout ini. Hapus setelah debug. --}}
+<div style="position:fixed;bottom:0;left:0;right:0;z-index:999999;background:#DC2626;color:#fff;padding:14px;text-align:center;font-weight:800;font-size:13px;font-family:system-ui,sans-serif;">
+    🔧 BN-BAR TEST · isApplicantPage = {{ var_export($isApplicantPage ?? null, true) }} · path = /{{ request()->path() }}
+</div>
+
 {{-- ═══ PWA SERVICE WORKER REGISTRATION + INSTALL PROMPT ═══
      Aktif hanya di halaman applicant. Scope SW = /applicant/ supaya tidak
      ganggu HRD/admin yang share layout. --}}
