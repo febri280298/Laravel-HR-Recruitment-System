@@ -130,6 +130,17 @@ p.isi {
 <body>
 
 {{-- ══ KOP SURAT ══ --}}
+@php
+    // Safety net: kalau caller pass array company minimal (mis. controller lama yg
+    // belum di-update), pastikan semua key yang dipakai template selalu ada
+    // supaya tidak throw "Undefined array key".
+    $company = array_merge([
+        'code' => '', 'name' => '-', 'address' => '-', 'phone' => '', 'email' => '',
+        'city' => '', 'logo' => null, 'hrd_name' => 'HRD',
+        'hrd_title' => 'Human Resources Development', 'hrd_signature' => null,
+        'mcu_clinic_name' => null, 'mcu_clinic_address' => null, 'mcu_clinic_phone' => null,
+    ], (array) ($company ?? []));
+@endphp
 <div class="kop-wrap">
     <div class="kop-logo">
         @php
@@ -151,9 +162,9 @@ p.isi {
             }
         @endphp
         @if($logoB64)
-            <img src="{{ $logoB64 }}" alt="{{ $company['code'] }}">
+            <img src="{{ $logoB64 }}" alt="{{ $company['code'] ?: $company['name'] }}">
         @else
-            <div style="font-size:18px;font-weight:900;color:#000;">{{ $company['code'] }}</div>
+            <div style="font-size:18px;font-weight:900;color:#000;">{{ $company['code'] ?: strtoupper(substr($company['name'], 0, 3)) }}</div>
         @endif
     </div>
     <div class="kop-text">
