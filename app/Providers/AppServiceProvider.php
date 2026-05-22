@@ -40,8 +40,8 @@ class AppServiceProvider extends ServiceProvider
                 'branding_logo','branding_brand_text','company_name',
             ])->pluck('value','key')->toArray();
 
-            $brandText     = $brand['branding_brand_text'] ?? 'Bonecom Career';
-            $brandSubtitle = $brand['company_name']        ?? 'Industrial Recruitment Platform';
+            $brandText     = $brand['branding_brand_text'] ?? 'RecruitSys';
+            $brandSubtitle = $brand['company_name']        ?? 'HR Recruitment Platform';
             $brandLogo     = $brand['branding_logo']       ?? null;
 
             // Split untuk efek 2-warna di navbar (Bonecom navy + Career cyan).
@@ -58,11 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
     protected function shareDefaultBranding(): void
     {
-        View::share('brandText',     'Bonecom Career');
-        View::share('brandSubtitle', 'Industrial Recruitment Platform');
+        View::share('brandText',     'RecruitSys');
+        View::share('brandSubtitle', 'HR Recruitment Platform');
         View::share('brandLogo',     null);
-        View::share('brandPart1',    'Bonecom');
-        View::share('brandPart2',    'Career');
+        View::share('brandPart1',    'Recruit');
+        View::share('brandPart2',    'Sys');
     }
 
     /**
