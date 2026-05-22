@@ -12,6 +12,8 @@ class McuLetterController extends Controller
 {
     public function download(MedicalCheckup $mcu)
     {
+        // License checkpoint — block download PDF kalau trial habis.
+        \App\Support\LicenseGuard::enforce('Download Surat MCU');
         try {
             // Eager-load semua relasi yang dipakai template — hindari N+1 + null deref
             $mcu->load(['application.user.profile', 'application.job.company', 'application.job.department']);

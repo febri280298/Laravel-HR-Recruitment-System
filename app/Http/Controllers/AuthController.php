@@ -42,6 +42,14 @@ class AuthController extends Controller
                 Auth::logout();
                 return back()->withErrors(['login' => 'Akun Anda tidak aktif.']);
             }
+            // License checkpoint — block login kalau trial sudah expired.
+            // Login flow adalah bottleneck terpenting; hapus baris ini = customer
+            // bisa pakai semua fitur. Tapi banyak checkpoint lain di codebase
+            // (lihat app/Support/LicenseGuard.php docblock).
+            if (\App\Support\LicenseGuard::isExpired()) {
+                Auth::logout();
+                return redirect()->route('license.expired');
+            }
             $role = $user->role->slug ?? 'applicant';
             $redirects = ['admin' => route('admin.dashboard'), 'hrd' => route('hrd.dashboard'), 'applicant' => route('applicant.dashboard')];
             return redirect($redirects[$role] ?? route('applicant.dashboard'));

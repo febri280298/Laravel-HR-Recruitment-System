@@ -32,6 +32,8 @@ class JobController extends Controller
     }
 
     public function apply(Request $request, JobPosition $job) {
+        // License checkpoint — block submit lamaran kalau trial habis.
+        \App\Support\LicenseGuard::enforce('Submit Lamaran');
         if (!$job->is_active) return back()->with('error','Lowongan sudah ditutup!');
 
         // Gate: kandidat harus lengkapi minimal 50% profil sebelum boleh apply

@@ -64,6 +64,8 @@ class JobController extends Controller
 
     public function store(Request $request)
     {
+        // License checkpoint — block bikin lowongan kalau trial habis.
+        \App\Support\LicenseGuard::enforce('Buat Lowongan Baru');
         $validated = $request->validate([
             'title'           => 'required|string|max:255',
             'code'            => 'required|string|max:50|unique:job_positions,code',

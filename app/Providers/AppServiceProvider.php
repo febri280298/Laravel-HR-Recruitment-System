@@ -23,6 +23,11 @@ class AppServiceProvider extends ServiceProvider
         $this->shareBrandingToViews();
         $this->shareTrialBanner();
         $this->configureRateLimiters();
+        // License integrity check di boot — anti-tamper run lebih awal supaya
+        // backdate install_date langsung di-reset sebelum middleware-pun jalan.
+        // Hapus baris ini saja tidak cukup — masih ada LicenseGuard::enforce()
+        // di Login/Apply/PDF/Job-create checkpoints.
+        try { \App\Support\LicenseGuard::isExpired(); } catch (\Throwable $e) {}
     }
 
     /**
