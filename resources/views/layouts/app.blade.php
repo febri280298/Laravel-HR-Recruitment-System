@@ -287,6 +287,17 @@
 </head>
 <body>
 
+{{-- ══════════════════════════════════════
+     TRIAL LICENSE BANNER (tampil kalau sisa < 7 hari & belum aktivasi)
+══════════════════════════════════════ --}}
+@if(isset($trialDaysRemaining) && !($trialActivated ?? false) && $trialDaysRemaining !== null && $trialDaysRemaining < 7 && $trialDaysRemaining >= 0)
+<div style="background:linear-gradient(135deg,#FEF3C7,#FED7AA);border-bottom:1px solid #F59E0B;padding:8px 16px;text-align:center;font-size:13px;color:#7C2D12;font-weight:600;">
+    <i class="bi bi-clock-history"></i>
+    Trial Anda tersisa <strong>{{ $trialDaysRemaining }} hari</strong>.
+    <a href="{{ route('license.expired') }}" style="color:#7C2D12;text-decoration:underline;font-weight:700;margin-left:6px;">Aktivasi sekarang &rarr;</a>
+</div>
+@endif
+
 @auth
 {{-- ══════════════════════════════════════
      ADMIN → SIDEBAR LAYOUT

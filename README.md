@@ -218,6 +218,30 @@ public/
 
 ---
 
+## Trial & License
+
+Aplikasi ini **gratis dipakai selama 30 hari** setelah instalasi pertama. Setelah trial berakhir, aplikasi akan redirect ke halaman aktivasi.
+
+### Cara aktivasi setelah trial habis:
+1. Buka halaman aplikasi — otomatis redirect ke `/license-expired`
+2. Catat **Install ID** Anda (16 karakter, format `XXXX-XXXX-XXXX-XXXX`)
+3. Hubungi developer via WhatsApp: **0858-8877-9385** (tombol chat tersedia di halaman tsb dgn pesan otomatis)
+4. Developer akan kirim **Activation Key** balik
+5. Paste key di form aktivasi → akses tidak terbatas
+
+### Banner peringatan:
+Saat sisa trial < 7 hari, layout akan menampilkan banner kuning dgn link aktivasi langsung.
+
+### Untuk developer (generate key dari fingerprint customer):
+```bash
+php artisan license:keygen XXXX-XXXX-XXXX-XXXX
+```
+Output: 16-karakter activation key untuk dikirim ke customer.
+
+> **Catatan:** sistem license ini adalah courtesy gate (gentle reminder), bukan DRM keras. Source code visible — siapa pun bisa baca algoritma. Tujuannya kasih jalur kontak resmi ke developer, bukan stop pembajakan.
+
+---
+
 ## Contributing & License
 
 MIT License — see [LICENSE](LICENSE).

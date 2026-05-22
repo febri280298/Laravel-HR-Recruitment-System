@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         //   (kalau prepend, session belum loaded → admin/HRD selalu dianggap guest)
         // - SecurityHeaders: paling akhir supaya header pasti ke-set ke response
         $middleware->web(append: [
+            \App\Http\Middleware\CheckLicense::class,
             \App\Http\Middleware\CheckReleaseDate::class,
             \App\Http\Middleware\SecurityHeaders::class,
         ]);

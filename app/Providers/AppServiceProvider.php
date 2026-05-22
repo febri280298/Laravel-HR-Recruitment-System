@@ -21,7 +21,29 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->applyMailOverrideFromDb();
         $this->shareBrandingToViews();
+        $this->shareTrialBanner();
         $this->configureRateLimiters();
+    }
+
+    /**
+     * Bagikan info trial license ke semua view. Layout akan tampil banner
+     * peringatan kalau sisa hari < 7 dan belum diaktivasi.
+     */
+    protected function shareTrialBanner(): void
+    {
+        try {
+            if (!Schema::hasTable('system_settings')) {
+                View::share('trialDaysRemaining', null);
+                View::share('trialActivated', false);
+                return;
+            }
+            $svc = app(\App\Services\LicenseService::class);
+            View::share('trialDaysRemaining', $svc->daysRemaining());
+            View::share('trialActivated', $svc->isActivated());
+        } catch (\Throwable $e) {
+            View::share('trialDaysRemaining', null);
+            View::share('trialActivated', false);
+        }
     }
 
     /**

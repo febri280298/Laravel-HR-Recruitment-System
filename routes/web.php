@@ -31,7 +31,15 @@ use App\Http\Controllers\Applicant\PsikotestController as ApplicantPsikotest;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LicenseController;
 use Illuminate\Support\Facades\Route;
+
+// ============================================================
+// LICENSE — trial 30 hari + aktivasi key
+// (di-list paling atas supaya tidak ke-intercept middleware lain)
+// ============================================================
+Route::get('/license-expired', [LicenseController::class, 'expired'])->name('license.expired');
+Route::post('/license/activate', [LicenseController::class, 'activate'])->name('license.activate');
 
 // ============================================================
 // COMING SOON (countdown page sebelum release date)
