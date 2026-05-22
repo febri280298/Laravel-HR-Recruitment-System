@@ -146,26 +146,38 @@ php artisan key:generate
 
 # DB
 php artisan migrate
-php artisan db:seed                              # core seeders (companies, categories, roles)
-php artisan db:seed --class=StaffFreshSeeder     # optional: 20 staff candidates
-php artisan db:seed --class=DummyStaffS1Seeder   # optional: 1 demo job posting
+php artisan db:seed                              # core seeders (roles, users, depts, categories, jobs, settings)
+php artisan db:seed --class=CompanySeeder        # 3 demo companies (multi-company flow)
+php artisan db:seed --class=DummyStaffS1Seeder   # optional: 1 detailed staff job with full jobdesk
+php artisan db:seed --class=StaffFreshSeeder     # optional: 20 staff candidates with documents
+
+# Storage symlink (so uploaded files are publicly accessible)
+php artisan storage:link
 
 # Frontend
 npm install
-npm run build                                    # or `npm run dev` for hot reload
+npm run build                                    # or `npm run dev` for hot reload during development
 
 # Start
 php artisan serve                                # http://localhost:8000
 ```
 
-### Default credentials (after seeders)
-| Role | Email | Password |
+### Default credentials (after `db:seed`)
+| Role | Login | Password |
 |---|---|---|
-| Super Admin | `admin@recruitsys.test` | `password` |
-| HRD | `hrd@recruitsys.test` | `password` |
-| Applicant | (register via `/register`) | — |
+| Super Admin | `admin@recruitsys.com` | `password` |
+| HRD | `hrd@recruitsys.com` | `password` |
+| HRD Manager | `hrd2@recruitsys.com` | `password` |
+| Applicant (demo) | NIK `3201234567890001` | `password` |
+| New Applicant | register via `/register` | — |
 
-> **Change these immediately if deploying anywhere public.** They are seed-only for local testing.
+> **Change these immediately if you deploy anywhere public.** They are seed-only for local testing.
+
+### Optional integrations (everything works without these)
+- **WhatsApp notifications** — needs a paired WhatsApp Business device via Admin → WA Blast (QR code pairing)
+- **Email sending** — default `MAIL_MAILER=log` writes to `storage/logs/laravel.log`. Switch to `smtp` and fill SMTP creds for real emails
+- **Google Maps autocomplete** — set `GOOGLE_MAPS_API_KEY` in `.env`; gracefully degrades to plain text input if missing
+- **KTP OCR** — install Tesseract on your system, or set `OCR_ENGINE=google_vision` with `GOOGLE_VISION_API_KEY`
 
 ---
 
